@@ -132,6 +132,7 @@ fun VoiceScreen(
                     emotionColor = emotion.glowColor,
                     rmsLevel = rmsLevel,
                     size = 72.dp,
+                    orbStyle = settings.orbStyle,
                     onClick = onInterruptAndListen,
                     modifier = Modifier.testTag("voice_screen_orb")
                 )

@@ -76,6 +76,8 @@ import coil.compose.AsyncImage
 import com.example.data.local.MissionItemEntity
 import com.example.data.local.ReminderEntity
 import com.example.data.local.TriggerEntity
+import com.example.data.model.AgentStep
+import com.example.data.model.ResearchSource
 import com.example.data.model.SmartToolType
 import com.example.ui.theme.*
 import java.io.File
@@ -94,6 +96,8 @@ fun SmartToolHostScreen(
     toolOutput: String,
     toolBusy: Boolean,
     artFile: File?,
+    researchSources: List<ResearchSource> = emptyList(),
+    agentSteps: List<AgentStep> = emptyList(),
     onRunAiTool: (SmartToolType, String) -> Unit,
     onAddMission: (String, String) -> Unit,
     onToggleMission: (MissionItemEntity) -> Unit,
@@ -156,6 +160,27 @@ fun SmartToolHostScreen(
                         modifier = Modifier.height(52.dp)
                     ) { Icon(Icons.Rounded.Add, contentDescription = "Add") }
                 }
+                if (agentSteps.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = ContainerPlum,
+                        border = BorderStroke(1.dp, if (agentSteps.any { it.needsConfirm }) ActiveOrange else SoftLavender),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(14.dp)) {
+                            Text("Autonomous Plan Steps", style = MaterialTheme.typography.titleSmall, color = OrbGoldRing)
+                            agentSteps.forEach { st ->
+                                val tint = if (st.needsConfirm) ActiveOrange else TextWhite
+                                Text(
+                                    "${st.index}. ${st.description} [${st.status}]",
+                                    color = tint,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                     items(items, key = { it.id }) { item ->
@@ -172,7 +197,12 @@ fun SmartToolHostScreen(
                                     tint = if (item.completed) GuardEmerald else TextGrey
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Text(item.title, color = TextWhite, modifier = Modifier.weight(1f))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.title, color = TextWhite)
+                                    if (item.detail.isNotBlank()) {
+                                        Text(item.detail, color = TextGrey, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                                 IconButton(onClick = { onDeleteMission(item) }) {
                                     Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = TextGrey)
                                 }
@@ -303,6 +333,29 @@ fun SmartToolHostScreen(
                     if (toolOutput.isNotBlank()) {
                         Surface(shape = RoundedCornerShape(20.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
                             Text(toolOutput, color = TextWhite, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                    if (researchSources.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Verified Sources (${researchSources.size})", style = MaterialTheme.typography.titleSmall, color = OrbGoldRing)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        researchSources.forEach { src ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = ContainerPlum,
+                                border = BorderStroke(1.dp, OutlinePurple),
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(src.title, color = TextWhite, style = MaterialTheme.typography.labelLarge)
+                                    if (src.snippet.isNotBlank()) {
+                                        Text(src.snippet, color = TextGrey, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    if (src.url.isNotBlank()) {
+                                        Text(src.url, color = SoftLavender, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

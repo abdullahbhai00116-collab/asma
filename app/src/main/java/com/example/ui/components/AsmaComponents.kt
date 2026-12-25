@@ -82,6 +82,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.AsmaAssistantState
 import com.example.data.model.AsmaEmotion
 import com.example.data.model.AsmaLook
+import com.example.data.model.OrbStyle
 import com.example.ui.theme.*
 
 enum class AsmaTab(val route: String, val label: String) {
@@ -90,6 +91,32 @@ enum class AsmaTab(val route: String, val label: String) {
     VOICE("voice", "Voice"),
     HISTORY("history", "History"),
     SETTINGS("settings", "Settings")
+}
+
+@Composable
+fun AsmaEdgeGlowOverlay(
+    visible: Boolean,
+    glowColor: Color,
+    modifier: Modifier = Modifier
+) {
+    if (!visible) return
+    val transition = rememberInfiniteTransition(label = "edgeGlow")
+    val alpha by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.72f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "edgeAlpha"
+    )
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val stroke = (5.dp).toPx()
+        drawRoundRect(
+            brush = Brush.sweepGradient(
+                colors = listOf(glowColor.copy(alpha = alpha), OrbPeach.copy(alpha = alpha * 0.8f), RoyalViolet.copy(alpha = alpha), glowColor.copy(alpha = alpha))
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx(), 24.dp.toPx()),
+            style = Stroke(width = stroke)
+        )
+    }
 }
 
 @Composable
@@ -290,6 +317,7 @@ fun AsmaLivingOrb(
     emotionColor: Color = OrbPink,
     rmsLevel: Float = 0f,
     size: Dp = 64.dp,
+    orbStyle: OrbStyle = OrbStyle.CLASSIC,
     modifier: Modifier = Modifier,
     showOuterHalo: Boolean = true,
     onClick: (() -> Unit)? = null
@@ -374,17 +402,17 @@ fun AsmaLivingOrb(
                 )
             }
 
-            // Luminous peach-to-pink liquid sphere
+            // Luminous sphere customized by OrbStyle (Classic / Energy / Neon)
             val hx = center.x + (kotlin.math.cos(shimmer * 6.283f).toFloat() * r * 0.16f)
             val hy = center.y - r * 0.24f + (kotlin.math.sin(shimmer * 6.283f).toFloat() * r * 0.08f)
+            val sphereColors = when (orbStyle) {
+                OrbStyle.CLASSIC -> listOf(Color(0xFFFFE4D6), OrbPeach, coreColor, Color(0xFF7B3FA8))
+                OrbStyle.ENERGY -> listOf(Color.White, Color(0xFFFFB733), OrbPink, RoyalViolet)
+                OrbStyle.NEON -> listOf(Color(0xFFD6FFFF), Color(0xFF2AC9C9), RoyalViolet, Color(0xFFFF4D9E))
+            }
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFFFE4D6),
-                        OrbPeach,
-                        coreColor,
-                        Color(0xFF7B3FA8)
-                    ),
+                    colors = sphereColors,
                     center = Offset(hx, hy),
                     radius = r * 1.18f
                 ),
@@ -424,6 +452,7 @@ fun AsmaFloatingBottomBar(
     currentTab: AsmaTab,
     assistantState: AsmaAssistantState,
     emotionColor: Color,
+    orbStyle: OrbStyle = OrbStyle.CLASSIC,
     onSelectTab: (AsmaTab) -> Unit,
     onOrbClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -502,6 +531,7 @@ fun AsmaFloatingBottomBar(
                 assistantState = assistantState,
                 emotionColor = emotionColor,
                 size = 66.dp,
+                orbStyle = orbStyle,
                 onClick = onOrbClick,
                 modifier = Modifier
                     .align(Alignment.TopCenter)

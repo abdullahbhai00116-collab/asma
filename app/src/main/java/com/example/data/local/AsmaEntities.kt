@@ -10,7 +10,7 @@ data class ChatMessageEntity(
     val text: String,
     val emotionId: String = "calm",
     val moodId: String = "gf_mode",
-    val sourceLabel: String = "Local", // "Local", "Gemini", "Groq", "OpenRouter", "Command"
+    val sourceLabel: String = "Local",
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -34,7 +34,7 @@ data class ReminderEntity(
 data class TriggerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val phrase: String,
-    val actionType: String, // "OPEN_APP", "TORCH_ON", "TORCH_OFF", "LOCK", "SPEAK", "GUARD_MODE"
+    val actionType: String, // "OPEN_APP", "TORCH_ON", "TORCH_OFF", "LOCK", "SPEAK", "GUARD_MODE", "TIME_ROUTINE"
     val actionPayload: String,
     val enabled: Boolean = true
 )
@@ -55,4 +55,24 @@ data class SketchEntity(
     val title: String,
     val filePath: String,
     val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "meeting_notes")
+data class MeetingNoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val category: String, // "MEETING" or "CALL"
+    val title: String,
+    val transcript: String,
+    val summary: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "notification_logs")
+data class NotificationLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val appName: String,
+    val sender: String,
+    val content: String,
+    val smartReply: String = "",
+    val timestamp: Long = System.currentTimeMillis()
 )

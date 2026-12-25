@@ -10,11 +10,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.AsmaApplication
 import com.example.data.local.ChatMessageEntity
+import com.example.data.local.MeetingNoteEntity
 import com.example.data.local.MemoryEntity
 import com.example.data.local.MissionItemEntity
+import com.example.data.local.NotificationLogEntity
 import com.example.data.local.ReminderEntity
 import com.example.data.local.SketchEntity
 import com.example.data.local.TriggerEntity
+import com.example.data.model.AgentStep
 import com.example.data.model.AiProvider
 import com.example.data.model.AsmaAssistantState
 import com.example.data.model.AsmaEmotion
@@ -22,7 +25,9 @@ import com.example.data.model.AsmaLook
 import com.example.data.model.AsmaMood
 import com.example.data.model.AsmaSettings
 import com.example.data.model.AsmaVoice
+import com.example.data.model.OrbStyle
 import com.example.data.model.PendingConfirmation
+import com.example.data.model.ResearchSource
 import com.example.data.model.ResponseStyle
 import com.example.data.model.SmartToolType
 import com.example.engine.CommandResult
@@ -48,6 +53,7 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = app.repository
     private val aiClient = app.aiClient
     val voiceEngine = app.voiceEngine
+    private val offlineWakeEngine = app.offlineWakeEngine
     private val commands = app.commandExecutor
 
     val settings: StateFlow<AsmaSettings> = repo.settings
@@ -74,10 +80,20 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
     val sketches: StateFlow<List<SketchEntity>> = repo.sketches
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val meetingNotes: StateFlow<List<MeetingNoteEntity>> = repo.meetingNotes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val notificationLogs: StateFlow<List<NotificationLogEntity>> = repo.notificationLogs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val isSpeaking: StateFlow<Boolean> = voiceEngine.isSpeaking
     val isListening: StateFlow<Boolean> = voiceEngine.isListening
     val partialTranscript: StateFlow<String> = voiceEngine.partialTranscript
     val rmsLevel: StateFlow<Float> = voiceEngine.rmsLevel
+
+    val offlineWakeReady: StateFlow<Boolean> = offlineWakeEngine.isModelReady
+    val offlineWakeListening: StateFlow<Boolean> = offlineWakeEngine.isListening
+    val offlineWakeStatus: StateFlow<String> = offlineWakeEngine.statusText
 
     private val _currentEmotion = MutableStateFlow(AsmaEmotion.CALM)
     val currentEmotion: StateFlow<AsmaEmotion> = _currentEmotion.asStateFlow()
@@ -108,6 +124,12 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _isEnrollingVoice = MutableStateFlow(false)
     val isEnrollingVoice: StateFlow<Boolean> = _isEnrollingVoice.asStateFlow()
+
+    private val _researchSources = MutableStateFlow<List<ResearchSource>>(emptyList())
+    val researchSources: StateFlow<List<ResearchSource>> = _researchSources.asStateFlow()
+
+    private val _agentSteps = MutableStateFlow<List<AgentStep>>(emptyList())
+    val agentSteps: StateFlow<List<AgentStep>> = _agentSteps.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -207,6 +229,8 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
     fun openTool(tool: SmartToolType?) {
         _activeTool.value = tool
         _toolOutput.value = ""
+        _researchSources.value = emptyList()
+        _agentSteps.value = emptyList()
     }
 
     fun sendMessage(rawText: String, isBossVerified: Boolean = true, speakReply: Boolean = true) {
@@ -278,8 +302,10 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            // 3. Call configured AI provider (Gemini / Groq / OpenRouter) if online & key set
-            val hasAnyKey = s.geminiApiKey.isNotBlank() || s.groqApiKey.isNotBlank() || s.openRouterApiKey.isNotBlank()
+            // 3. Call configured AI provider (free-first: Gemini / Groq / OpenRouter / Perplexity / OpenAI / Claude)
+            val hasAnyKey = s.geminiApiKey.isNotBlank() || s.groqApiKey.isNotBlank() ||
+                s.openRouterApiKey.isNotBlank() || s.perplexityApiKey.isNotBlank() ||
+                s.openAiApiKey.isNotBlank() || s.claudeApiKey.isNotBlank()
             if (hasAnyKey && s.aiProvider != AiProvider.OFFLINE && aiClient.isOnline()) {
                 _assistantState.value = AsmaAssistantState.THINKING
                 val recent = repo.getRecentMessages(10)
@@ -431,12 +457,61 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
         repo.updateSettings { it.copy(orbGlowIntensity = glow) }
     }
 
+    fun setOrbStyle(style: OrbStyle) = viewModelScope.launch {
+        repo.updateSettings { it.copy(orbStyle = style) }
+    }
+
+    fun setEdgeGlowEnabled(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(edgeGlowEnabled = enabled) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(hapticsEnabled = enabled) }
+    }
+
     fun setShowAvatarOnHome(show: Boolean) = viewModelScope.launch {
         repo.updateSettings { it.copy(showAvatarOnHome = show) }
     }
 
+    fun setCallScreeningEnabled(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(callScreeningEnabled = enabled) }
+    }
+
+    fun setOfflineWakeWordEnabled(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(offlineWakeWordEnabled = enabled) }
+        if (!enabled) {
+            offlineWakeEngine.stop()
+        }
+    }
+
+    fun startOfflineWakeWord() {
+        val s = settings.value
+        _statusBanner.value = "Starting offline Vosk wake listener for \"${s.wakeWord}\"..."
+        offlineWakeEngine.startWakeListening(s.wakeWord) {
+            viewModelScope.launch {
+                _statusBanner.value = "Wake word \"${s.wakeWord}\" detected offline!"
+                interruptAndListen()
+            }
+        }
+    }
+
+    fun stopOfflineWakeWord() {
+        offlineWakeEngine.stop()
+        _statusBanner.value = "Offline wake listener stopped."
+    }
+
+    fun speakPlainText(text: String) {
+        if (text.isNotBlank()) {
+            voiceEngine.speak(text, settings.value, _currentEmotion.value)
+        }
+    }
+
     fun setWakeWord(wake: String, enabled: Boolean) = viewModelScope.launch {
         repo.updateSettings { it.copy(wakeWord = wake, wakeWordEnabled = enabled) }
+        offlineWakeEngine.setWakeWord(wake)
+        if (!enabled) {
+            offlineWakeEngine.stop()
+        }
     }
 
     fun setInterruptionEnabled(enabled: Boolean) = viewModelScope.launch {
@@ -558,36 +633,75 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteMemory(memory: MemoryEntity) = viewModelScope.launch { repo.deleteMemory(memory) }
 
-    // Smart AI tools (Deep Research, Ideas, Image Search prompts, Create Art)
+    fun addMeetingNote(category: String, title: String, transcript: String) = viewModelScope.launch {
+        val cleanBody = transcript.trim()
+        val summary = when {
+            cleanBody.isBlank() -> title.trim()
+            cleanBody.length <= 160 -> cleanBody
+            else -> cleanBody.take(157) + "..."
+        }
+        repo.addMeetingNote(category, title.trim().ifBlank { "Note" }, cleanBody, summary)
+        _statusBanner.value = "Note saved locally."
+    }
+
+    fun deleteMeetingNote(note: MeetingNoteEntity) = viewModelScope.launch { repo.deleteMeetingNote(note) }
+
+    fun clearNotificationLogs() = viewModelScope.launch {
+        repo.clearNotificationLogs()
+        _statusBanner.value = "Notification logs cleared."
+    }
+
+    fun planMission(mode: String, goal: String) = viewModelScope.launch {
+        val clean = goal.trim()
+        if (clean.isBlank()) return@launch
+        val steps = aiClient.planAutonomousSteps(clean)
+        _agentSteps.value = steps
+        val summary = steps.joinToString(" • ") { "${it.index}. ${it.status}" }
+        repo.addMissionItem(mode, clean, summary)
+        _statusBanner.value = "Planned ${steps.size} steps for \"$clean\"."
+    }
+
+    // Smart AI tools (Deep Research with sources, Ideas, Image Search, Create Art)
     fun runAiToolPrompt(tool: SmartToolType, query: String) {
         if (query.isBlank()) return
         viewModelScope.launch {
             _toolBusy.value = true
             _toolOutput.value = ""
-            if (tool == SmartToolType.CREATE_ART) {
-                val res = aiClient.createArt(query, settings.value.geminiApiKey, getApplication<Application>().filesDir)
-                res.onSuccess { file ->
-                    _generatedArtFile.value = file
-                    _toolOutput.value = "Artwork created!"
-                }.onFailure { err ->
-                    _toolOutput.value = err.message ?: "Could not create art."
+            _researchSources.value = emptyList()
+            when (tool) {
+                SmartToolType.CREATE_ART -> {
+                    val res = aiClient.createArt(query, settings.value.geminiApiKey, getApplication<Application>().filesDir)
+                    res.onSuccess { file ->
+                        _generatedArtFile.value = file
+                        _toolOutput.value = "Artwork created!"
+                    }.onFailure { err ->
+                        _toolOutput.value = err.message ?: "Could not create art."
+                    }
                 }
-            } else {
-                val prefix = when (tool) {
-                    SmartToolType.DEEP_RESEARCH -> "Perform structured deep research with bullet points, key facts, and clear summary on: "
-                    SmartToolType.IDEAS -> "Give 5 creative, practical ideas for: "
-                    SmartToolType.IMAGE_SEARCH -> "Describe the best visual references and search keywords for finding images of: "
-                    SmartToolType.VISUAL_LENS -> "Explain clearly what to check visually about: "
-                    else -> ""
+                SmartToolType.DEEP_RESEARCH, SmartToolType.IMAGE_SEARCH -> {
+                    val res = aiClient.deepResearchWithSources(
+                        query = query,
+                        settings = settings.value,
+                        imageSearchMode = tool == SmartToolType.IMAGE_SEARCH
+                    )
+                    _toolOutput.value = res.text
+                    _researchSources.value = res.sources
                 }
-                val res = aiClient.generateReply(
-                    userPrompt = prefix + query,
-                    settings = settings.value,
-                    recentMessages = emptyList(),
-                    memories = emptyList(),
-                    currentEmotion = AsmaEmotion.CALM
-                )
-                _toolOutput.value = res.text
+                else -> {
+                    val prefix = when (tool) {
+                        SmartToolType.IDEAS -> "Give 5 creative, practical ideas for: "
+                        SmartToolType.VISUAL_LENS -> "Explain clearly what to check visually about: "
+                        else -> ""
+                    }
+                    val res = aiClient.generateReply(
+                        userPrompt = prefix + query,
+                        settings = settings.value,
+                        recentMessages = emptyList(),
+                        memories = emptyList(),
+                        currentEmotion = AsmaEmotion.CALM
+                    )
+                    _toolOutput.value = res.text
+                }
             }
             _toolBusy.value = false
         }

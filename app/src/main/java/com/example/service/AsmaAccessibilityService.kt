@@ -116,4 +116,21 @@ class AsmaAccessibilityService : AccessibilityService() {
             false
         }
     }
+
+    fun goBackCompat(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
+
+    fun swipeHorizontal(leftToRight: Boolean): Boolean {
+        val metrics = resources.displayMetrics
+        val cy = metrics.heightPixels * 0.52f
+        val startX = if (leftToRight) metrics.widthPixels * 0.18f else metrics.widthPixels * 0.82f
+        val endX = if (leftToRight) metrics.widthPixels * 0.82f else metrics.widthPixels * 0.18f
+        val path = Path().apply {
+            moveTo(startX, cy)
+            lineTo(endX, cy)
+        }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 260))
+            .build()
+        return dispatchGesture(gesture, null, null)
+    }
 }

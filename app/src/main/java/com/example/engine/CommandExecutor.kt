@@ -156,6 +156,49 @@ class CommandExecutor(private val context: Context) {
             val ok = AsmaAccessibilityService.instance?.scrollScreen(forward = false) ?: false
             return CommandResult.Executed(if (ok) "Scrolled up." else "Enable Asma AI Screen Control first to scroll.", AsmaEmotion.CALM)
         }
+        if (lower.contains("go back") || lower.contains("peeche jao") || lower == "back") {
+            val ok = AsmaAccessibilityService.instance?.goBackCompat() ?: false
+            return CommandResult.Executed(if (ok) "Went back." else "Enable Screen Control first to press Back.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("swipe right")) {
+            val ok = AsmaAccessibilityService.instance?.swipeHorizontal(leftToRight = true) ?: false
+            return CommandResult.Executed(if (ok) "Swiped right." else "Enable Screen Control first to swipe.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("swipe left")) {
+            val ok = AsmaAccessibilityService.instance?.swipeHorizontal(leftToRight = false) ?: false
+            return CommandResult.Executed(if (ok) "Swiped left." else "Enable Screen Control first to swipe.", AsmaEmotion.CALM)
+        }
+
+        // 9b. Volume & System Connectivity Toggles (MYRA-style Android controls)
+        if (lower.contains("volume up") || lower.contains("awaaz tez") || lower.contains("increase volume")) {
+            adjustVolume(up = true)
+            return CommandResult.Executed("Turned media volume up.", AsmaEmotion.HAPPY)
+        }
+        if (lower.contains("volume down") || lower.contains("awaaz kam") || lower.contains("decrease volume")) {
+            adjustVolume(up = false)
+            return CommandResult.Executed("Turned media volume down.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("mute") || lower.contains("silent")) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            am?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, android.media.AudioManager.FLAG_SHOW_UI)
+            return CommandResult.Executed("Media volume muted.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("wifi") || lower.contains("wi-fi")) {
+            openSystemSetting(android.provider.Settings.ACTION_WIFI_SETTINGS)
+            return CommandResult.Executed("Opened Wi-Fi controls.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("bluetooth")) {
+            openSystemSetting(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+            return CommandResult.Executed("Opened Bluetooth controls.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("airplane") || lower.contains("flight mode")) {
+            openSystemSetting(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS)
+            return CommandResult.Executed("Opened Airplane Mode settings.", AsmaEmotion.CALM)
+        }
+        if (lower.contains("brightness")) {
+            openSystemSetting(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+            return CommandResult.Executed("Opened Display & Brightness controls.", AsmaEmotion.CALM)
+        }
         if (lower.startsWith("tap ") || lower.startsWith("click ")) {
             val label = text.substringAfter(" ").trim()
             val ok = AsmaAccessibilityService.instance?.tapTextOnScreen(label) ?: false
@@ -460,6 +503,20 @@ class CommandExecutor(private val context: Context) {
             }
             context.startActivity(smsIntent)
             "Please pick the recipient number in your SMS app and tap send."
+        }
+    }
+
+    fun adjustVolume(up: Boolean) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+        val dir = if (up) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER
+        am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI)
+    }
+
+    fun openSystemSetting(action: String) {
+        try {
+            context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 }

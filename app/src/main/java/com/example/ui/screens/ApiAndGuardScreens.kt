@@ -78,6 +78,13 @@ fun ApiKeysScreen(
     var groqModel by remember(settings.groqModel) { mutableStateOf(settings.groqModel) }
     var openRouterKey by remember(settings.openRouterApiKey) { mutableStateOf(settings.openRouterApiKey) }
     var openRouterModel by remember(settings.openRouterModel) { mutableStateOf(settings.openRouterModel) }
+    var openAiKey by remember(settings.openAiApiKey) { mutableStateOf(settings.openAiApiKey) }
+    var openAiModel by remember(settings.openAiModel) { mutableStateOf(settings.openAiModel) }
+    var claudeKey by remember(settings.claudeApiKey) { mutableStateOf(settings.claudeApiKey) }
+    var claudeModel by remember(settings.claudeModel) { mutableStateOf(settings.claudeModel) }
+    var perplexityKey by remember(settings.perplexityApiKey) { mutableStateOf(settings.perplexityApiKey) }
+    var perplexityModel by remember(settings.perplexityModel) { mutableStateOf(settings.perplexityModel) }
+    var tavilyKey by remember(settings.tavilyApiKey) { mutableStateOf(settings.tavilyApiKey) }
     var elevenKey by remember(settings.elevenLabsApiKey) { mutableStateOf(settings.elevenLabsApiKey) }
     var elevenVoiceId by remember(settings.elevenLabsVoiceId) { mutableStateOf(settings.elevenLabsVoiceId) }
     var elevenEnabled by remember(settings.elevenLabsEnabled) { mutableStateOf(settings.elevenLabsEnabled) }
@@ -103,10 +110,9 @@ fun ApiKeysScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = TextWhite)
             }
-            Text("API Keys & Connections", style = MaterialTheme.typography.headlineMedium, color = TextWhite)
+            Text("API Keys & Connectors", style = MaterialTheme.typography.headlineMedium, color = TextWhite)
         }
 
-        // Honest voice notice
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = ContainerPlum,
@@ -114,7 +120,7 @@ fun ApiKeysScreen(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Without an API key, Asma's local feelings, phone commands, and your phone's built-in voice work instantly. For realistic live voice and deep AI replies, add your own free Gemini, Groq, OpenRouter, or ElevenLabs key below. Keys stay strictly on this phone.",
+                text = "Free models are listed first. Without any API key, Asma uses her bundled offline Vosk speech model, ML Kit vision/OCR/translate engine, local feelings, and your phone's voice. Keys are stored strictly on this phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextWhite,
                 modifier = Modifier.padding(14.dp)
@@ -153,6 +159,33 @@ fun ApiKeysScreen(
             }
         }
 
+        AsmaSectionHeader("OPENROUTER FREE KEY")
+        Surface(shape = RoundedCornerShape(22.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
+                OutlinedTextField(openRouterKey, { openRouterKey = it }, label = { Text("OpenRouter API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(openRouterModel, { openRouterModel = it }, label = { Text("Model (:free)") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        AsmaSectionHeader("PERPLEXITY & TAVILY (RESEARCH / SOURCES)")
+        Surface(shape = RoundedCornerShape(22.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
+                OutlinedTextField(perplexityKey, { perplexityKey = it }, label = { Text("Perplexity API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(perplexityModel, { perplexityModel = it }, label = { Text("Perplexity Model") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tavilyKey, { tavilyKey = it }, label = { Text("Tavily Search & Image API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
+        AsmaSectionHeader("OPENAI (GPT) & CLAUDE (ANTHROPIC)")
+        Surface(shape = RoundedCornerShape(22.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
+                OutlinedTextField(openAiKey, { openAiKey = it }, label = { Text("OpenAI API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(openAiModel, { openAiModel = it }, label = { Text("OpenAI Model") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(claudeKey, { claudeKey = it }, label = { Text("Claude API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(claudeModel, { claudeModel = it }, label = { Text("Claude Model") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
+            }
+        }
+
         AsmaSectionHeader("ELEVENLABS FREE KEY (OPTIONAL VOICE)")
         Surface(shape = RoundedCornerShape(22.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
@@ -162,14 +195,6 @@ fun ApiKeysScreen(
                 }
                 OutlinedTextField(elevenKey, { elevenKey = it }, label = { Text("ElevenLabs API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(elevenVoiceId, { elevenVoiceId = it }, label = { Text("Voice ID") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
-            }
-        }
-
-        AsmaSectionHeader("OPENROUTER FREE KEY")
-        Surface(shape = RoundedCornerShape(22.dp), color = ContainerPlum, border = BorderStroke(1.dp, OutlinePurple), modifier = Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
-                OutlinedTextField(openRouterKey, { openRouterKey = it }, label = { Text("OpenRouter API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(openRouterModel, { openRouterModel = it }, label = { Text("Model") }, singleLine = true, colors = fieldColors, modifier = Modifier.fillMaxWidth())
             }
         }
 
@@ -185,6 +210,13 @@ fun ApiKeysScreen(
                         groqModel = groqModel,
                         openRouterApiKey = openRouterKey,
                         openRouterModel = openRouterModel,
+                        openAiApiKey = openAiKey,
+                        openAiModel = openAiModel,
+                        claudeApiKey = claudeKey,
+                        claudeModel = claudeModel,
+                        perplexityApiKey = perplexityKey,
+                        perplexityModel = perplexityModel,
+                        tavilyApiKey = tavilyKey,
                         elevenLabsApiKey = elevenKey,
                         elevenLabsVoiceId = elevenVoiceId,
                         elevenLabsEnabled = elevenEnabled
@@ -196,7 +228,7 @@ fun ApiKeysScreen(
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            Text("Save Keys Locally", color = TextWhite, fontWeight = FontWeight.Bold)
+            Text("Save All Connectors Locally", color = TextWhite, fontWeight = FontWeight.Bold)
         }
 
         AsmaSectionHeader("STEP-BY-STEP FREE API KEY GUIDE")
@@ -204,8 +236,10 @@ fun ApiKeysScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(14.dp)) {
                 Text("1. Gemini Free Key: Open Google AI Studio in your browser, create a free API key, copy it, and paste it above.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
                 Text("2. Groq Free Key: Create a free account on Groq Cloud Console, generate an API key for fast Llama replies, and paste it above.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
-                Text("3. ElevenLabs Free Key: Sign up for ElevenLabs free tier, copy your API key + preferred Voice ID, and toggle ElevenLabs On.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
-                Text("4. OpenRouter Free Key: Generate an OpenRouter key and pick any model ending in ':free'.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
+                Text("3. OpenRouter Free Key: Generate an OpenRouter key and pick any model ending in ':free'.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
+                Text("4. Tavily / Perplexity (Research): Add a Tavily key for live web & image search sources, or a Perplexity Sonar key for cited answers.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
+                Text("5. OpenAI / Claude (Optional): Paste your own key anytime if you want GPT or Claude models.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
+                Text("6. ElevenLabs Free Key (Optional Voice): Sign up for ElevenLabs free tier, copy your API key + Voice ID, and toggle On.", color = TextGrey, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

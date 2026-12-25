@@ -42,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,21 +52,29 @@ import coil.compose.AsyncImage
 import com.example.data.model.SmartToolType
 import com.example.ui.AsmaViewModel
 import com.example.ui.components.AsmaAtmosphericBackground
+import com.example.ui.components.AsmaEdgeGlowOverlay
 import com.example.ui.components.AsmaFloatingBottomBar
 import com.example.ui.components.AsmaTab
 import com.example.ui.components.VoicePickerDialog
 import com.example.ui.screens.ApiKeysScreen
 import com.example.ui.screens.AsmaLooksScreen
+import com.example.ui.screens.AuraControlScreen
+import com.example.ui.screens.CallAssistantAndNotesScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.DiscoverHubScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.JarvisHudScreen
 import com.example.ui.screens.LanguagePickerScreen
 import com.example.ui.screens.MoodPickerScreen
 import com.example.ui.screens.OnboardingOverlay
 import com.example.ui.screens.PermissionsAndGuardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartToolHostScreen
+import com.example.ui.screens.TranslatorScreen
+import com.example.ui.screens.VisualLensScreen
 import com.example.ui.screens.VoiceScreen
+import com.example.ui.screens.WorldModelScreen
 import com.example.ui.theme.*
 
 private enum class SettingsSubPage {
@@ -96,6 +106,12 @@ fun AsmaRootApp(
     val triggers by vm.triggers.collectAsStateWithLifecycle()
     val missions by vm.missions.collectAsStateWithLifecycle()
     val targets by vm.targets.collectAsStateWithLifecycle()
+    val meetingNotes by vm.meetingNotes.collectAsStateWithLifecycle()
+    val notificationLogs by vm.notificationLogs.collectAsStateWithLifecycle()
+    val researchSources by vm.researchSources.collectAsStateWithLifecycle()
+    val agentSteps by vm.agentSteps.collectAsStateWithLifecycle()
+    val offlineWakeStatus by vm.offlineWakeStatus.collectAsStateWithLifecycle()
+    val offlineWakeListening by vm.offlineWakeListening.collectAsStateWithLifecycle()
     val emotion by vm.currentEmotion.collectAsStateWithLifecycle()
     val assistantState by vm.assistantState.collectAsStateWithLifecycle()
     val isSpeaking by vm.isSpeaking.collectAsStateWithLifecycle()
@@ -119,6 +135,13 @@ fun AsmaRootApp(
     var forceShowOnboarding by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptics = LocalHapticFeedback.current
+    val onTapWithHaptics: () -> Unit = {
+        if (settings.hapticsEnabled) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        vm.interruptAndListen()
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -159,30 +182,78 @@ fun AsmaRootApp(
         Box(modifier = Modifier.fillMaxSize()) {
             when {
                 activeTool != null -> {
-                    SmartToolHostScreen(
-                        tool = activeTool!!,
-                        missions = missions,
-                        targets = targets,
-                        reminders = reminders,
-                        triggers = triggers,
-                        dailyInsight = settings.dailyInsightText.ifBlank {
-                            "Small honest steps taken today build unshakeable confidence tomorrow."
-                        },
-                        toolOutput = toolOutput,
-                        toolBusy = toolBusy,
-                        artFile = artFile,
-                        onRunAiTool = vm::runAiToolPrompt,
-                        onAddMission = vm::addMissionOrTarget,
-                        onToggleMission = vm::toggleMissionOrTarget,
-                        onDeleteMission = vm::deleteMissionOrTarget,
-                        onAddReminder = vm::addReminder,
-                        onDeleteReminder = vm::deleteReminder,
-                        onAddTrigger = vm::addTrigger,
-                        onToggleTrigger = vm::toggleTrigger,
-                        onDeleteTrigger = vm::deleteTrigger,
-                        onSaveSketch = vm::saveSketch,
-                        onBack = { vm.openTool(null) }
-                    )
+                    when (val tool = activeTool!!) {
+                        SmartToolType.DISCOVER -> DiscoverHubScreen(
+                            onOpenTool = { vm.openTool(it) },
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.JARVIS_HUD -> JarvisHudScreen(
+                            settings = settings,
+                            onQuickCommand = vm::triggerQuickCommand,
+                            onToggleTorch = vm::toggleTorch,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.VISUAL_LENS -> VisualLensScreen(
+                            onSaveSummaryNote = { summary ->
+                                vm.addMeetingNote("LENS", "Visual Lens Scan", summary)
+                            },
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.TRANSLATOR -> TranslatorScreen(
+                            onSpeakTranslation = vm::speakPlainText,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.AURA_CONTROL -> AuraControlScreen(
+                            settings = settings,
+                            onUpdateOrbStyle = vm::setOrbStyle,
+                            onUpdateGlow = vm::setOrbGlow,
+                            onToggleEdgeGlow = vm::setEdgeGlowEnabled,
+                            onToggleHaptics = vm::setHapticsEnabled,
+                            onToggleAvatar = vm::setShowAvatarOnHome,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.CALL_ASSISTANT, SmartToolType.MEETING_NOTES -> CallAssistantAndNotesScreen(
+                            settings = settings,
+                            notes = meetingNotes,
+                            notifications = notificationLogs,
+                            onToggleScreening = vm::setCallScreeningEnabled,
+                            onAddNote = vm::addMeetingNote,
+                            onDeleteNote = vm::deleteMeetingNote,
+                            onClearNotifs = vm::clearNotificationLogs,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.WORLD_MODEL -> WorldModelScreen(
+                            settings = settings,
+                            memories = memories,
+                            onBack = { vm.openTool(null) }
+                        )
+                        else -> SmartToolHostScreen(
+                            tool = tool,
+                            missions = missions,
+                            targets = targets,
+                            reminders = reminders,
+                            triggers = triggers,
+                            dailyInsight = settings.dailyInsightText.ifBlank {
+                                "Small honest steps taken today build unshakeable confidence tomorrow."
+                            },
+                            toolOutput = toolOutput,
+                            toolBusy = toolBusy,
+                            artFile = artFile,
+                            researchSources = researchSources,
+                            agentSteps = agentSteps,
+                            onRunAiTool = vm::runAiToolPrompt,
+                            onAddMission = vm::planMission,
+                            onToggleMission = vm::toggleMissionOrTarget,
+                            onDeleteMission = vm::deleteMissionOrTarget,
+                            onAddReminder = vm::addReminder,
+                            onDeleteReminder = vm::deleteReminder,
+                            onAddTrigger = vm::addTrigger,
+                            onToggleTrigger = vm::toggleTrigger,
+                            onDeleteTrigger = vm::deleteTrigger,
+                            onSaveSketch = vm::saveSketch,
+                            onBack = { vm.openTool(null) }
+                        )
+                    }
                 }
                 subPage == SettingsSubPage.LOOKS -> {
                     AsmaLooksScreen(
@@ -233,7 +304,7 @@ fun AsmaRootApp(
                             assistantState = assistantState,
                             lastReply = lastReply,
                             rmsLevel = rmsLevel,
-                            onTapAsma = vm::interruptAndListen,
+                            onTapAsma = onTapWithHaptics,
                             onOpenVoice = { currentTab = AsmaTab.VOICE },
                             onOpenLooks = { subPage = SettingsSubPage.LOOKS },
                             onQuickCommand = vm::triggerQuickCommand,
@@ -248,7 +319,7 @@ fun AsmaRootApp(
                             isListening = isListening,
                             pendingConfirmation = pendingConfirmation,
                             onSendText = { vm.sendMessage(it) },
-                            onMicClick = vm::interruptAndListen,
+                            onMicClick = onTapWithHaptics,
                             onStopSpeaking = vm::stopSpeaking,
                             onConfirmAction = vm::confirmPendingAction,
                             onCancelAction = vm::cancelPendingAction
@@ -260,7 +331,7 @@ fun AsmaRootApp(
                             partialTranscript = partialTranscript,
                             lastReply = lastReply,
                             rmsLevel = rmsLevel,
-                            onInterruptAndListen = vm::interruptAndListen,
+                            onInterruptAndListen = onTapWithHaptics,
                             onOpenVoicePicker = { showVoicePicker = true },
                             onOpenMoodPicker = { subPage = SettingsSubPage.MOODS },
                             onOpenLooksPicker = { subPage = SettingsSubPage.LOOKS }
@@ -299,17 +370,27 @@ fun AsmaRootApp(
                 }
             }
 
+            // Edge glow overlay when actively listening or speaking
+            AsmaEdgeGlowOverlay(
+                visible = settings.edgeGlowEnabled && (isListening || isSpeaking),
+                glowColor = emotion.glowColor
+            )
+
             // Floating rounded pill bottom navigation (visible on top-level tabs)
             if (activeTool == null && subPage == SettingsSubPage.NONE) {
                 AsmaFloatingBottomBar(
                     currentTab = currentTab,
                     assistantState = assistantState,
                     emotionColor = emotion.glowColor,
+                    orbStyle = settings.orbStyle,
                     onSelectTab = { currentTab = it },
                     onOrbClick = {
                         if (currentTab == AsmaTab.VOICE || isSpeaking) {
-                            vm.interruptAndListen()
+                            onTapWithHaptics()
                         } else {
+                            if (settings.hapticsEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
                             currentTab = AsmaTab.VOICE
                         }
                     },
@@ -347,19 +428,24 @@ fun AsmaRootApp(
                 )
             }
 
-            // Wake Word Dialog
+            // Wake Word Dialog (with offline Vosk control)
             if (showWakeDialog) {
                 var draftWake by remember(settings.wakeWord) { mutableStateOf(settings.wakeWord) }
                 var wakeOn by remember(settings.wakeWordEnabled) { mutableStateOf(settings.wakeWordEnabled) }
+                var offlineVoskOn by remember(settings.offlineWakeWordEnabled) { mutableStateOf(settings.offlineWakeWordEnabled) }
                 AlertDialog(
                     onDismissRequest = { showWakeDialog = false },
                     containerColor = SurfacePlum,
-                    title = { Text("Wake Word", color = TextWhite) },
+                    title = { Text("Wake Word & Offline Vosk", color = TextWhite) },
                     text = {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                 Text("Enable Wake Word", color = TextWhite, modifier = Modifier.weight(1f))
                                 Switch(checked = wakeOn, onCheckedChange = { wakeOn = it })
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text("Use Bundled Offline Model", color = TextWhite, modifier = Modifier.weight(1f))
+                                Switch(checked = offlineVoskOn, onCheckedChange = { offlineVoskOn = it })
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedTextField(
@@ -377,15 +463,27 @@ fun AsmaRootApp(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Note: On Android, continuous wake-word listening uses the foreground orb service and your device's offline speech engine.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextGrey
+                                "Offline Engine: $offlineWakeStatus",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (offlineWakeListening) GuardEmerald else SoftLavender
                             )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            TextButton(
+                                onClick = {
+                                    if (offlineWakeListening) vm.stopOfflineWakeWord() else vm.startOfflineWakeWord()
+                                }
+                            ) {
+                                Text(
+                                    if (offlineWakeListening) "Stop Offline Listener" else "Start Offline Wake Listener Now",
+                                    color = OrbPeach
+                                )
+                            }
                         }
                     },
                     confirmButton = {
                         TextButton(onClick = {
                             vm.setWakeWord(draftWake, wakeOn)
+                            vm.setOfflineWakeWordEnabled(offlineVoskOn)
                             showWakeDialog = false
                         }) { Text("Save", color = SoftLavender) }
                     },
@@ -417,7 +515,7 @@ fun AsmaRootApp(
                     },
                     text = {
                         Text(
-                            "Version 1.0 (Code 1)\nSelected Look: ${settings.look.title}\n\nYour conversations, memories, sketches, and API keys stay strictly on your device. No login, no license key, no VPN, and no external promotional links.",
+                            "Version 2.0 (Code 2)\nSelected Look: ${settings.look.title}\n\nPowered by bundled on-device Vosk speech/wake recognition, ML Kit OCR/vision/translation/QR/smart replies, CameraX live lens, and 10 high-resolution Pakistani-dress looks. Your conversations, memories, sketches, notes, and API keys stay strictly on your device. No login, no license key, no PC control, no VPN, and no external promotional links.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextGrey
                         )

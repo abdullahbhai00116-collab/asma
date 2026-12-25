@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SettingsAccessibility
@@ -299,7 +301,7 @@ fun SettingsScreen(
                 AsmaSettingsRow(
                     icon = Icons.Rounded.Mic,
                     title = "Wake Word",
-                    subtitle = if (settings.wakeWordEnabled) "\"${settings.wakeWord}\" (offline & background ready)" else "Off",
+                    subtitle = if (settings.wakeWordEnabled) "\"${settings.wakeWord}\" (offline Vosk ${if (settings.offlineWakeWordEnabled) "on" else "off"})" else "Off",
                     testTag = "settings_row_wake_word",
                     onClick = onOpenWakeWord
                 )
@@ -367,8 +369,15 @@ fun SettingsScreen(
                     icon = Icons.Rounded.AutoAwesome,
                     title = "Look & Feel",
                     subtitle = "Orb glow ${(settings.orbGlowIntensity * 100).toInt()}% • Portrait ${if (settings.showAvatarOnHome) "On" else "Orb Only"}",
-                    showDivider = false,
                     onClick = { showLookFeelDialog = true }
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Aura Control",
+                    subtitle = "Orb style: ${settings.orbStyle.label} • Edge glow & haptics",
+                    showDivider = false,
+                    testTag = "settings_row_aura_control",
+                    onClick = { onOpenTool(SmartToolType.AURA_CONTROL) }
                 )
             }
 
@@ -378,10 +387,24 @@ fun SettingsScreen(
                 AsmaSettingsRow(
                     icon = Icons.Rounded.Key,
                     title = "API Keys & Connections",
-                    subtitle = "${settings.aiProvider.label} • Free-tier guide included",
-                    showDivider = false,
+                    subtitle = "${settings.aiProvider.label} • Gemini, Groq, OpenRouter, Perplexity, Tavily, OpenAI, Claude, ElevenLabs",
                     testTag = "settings_row_api_keys",
                     onClick = onOpenApiKeys
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Discover All Tools",
+                    subtitle = "Visual Lens, Translator, Deep Research, Art & Sketch",
+                    testTag = "settings_row_discover",
+                    onClick = { onOpenTool(SmartToolType.DISCOVER) }
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.Psychology,
+                    title = "World Model & Memory",
+                    subtitle = "Inspect facts & preferences Asma remembers locally",
+                    showDivider = false,
+                    testTag = "settings_row_world_model",
+                    onClick = { onOpenTool(SmartToolType.WORLD_MODEL) }
                 )
             }
 
@@ -394,6 +417,21 @@ fun SettingsScreen(
                     subtitle = "Accessibility, overlay, lock, torch, contacts & SMS",
                     testTag = "settings_row_permissions",
                     onClick = onOpenPermissionsGuard
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.Speed,
+                    title = "Jarvis Mobile Mode",
+                    subtitle = "Mobile-only control HUD (no PC control)",
+                    accentColor = EmotionCalm,
+                    testTag = "settings_row_jarvis_hud",
+                    onClick = { onOpenTool(SmartToolType.JARVIS_HUD) }
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.Call,
+                    title = "Call Assistant & Notes",
+                    subtitle = if (settings.callScreeningEnabled) "Call screening On • Summaries & smart replies" else "Screen calls, summarize & read notifications",
+                    testTag = "settings_row_call_assistant",
+                    onClick = { onOpenTool(SmartToolType.CALL_ASSISTANT) }
                 )
                 AsmaSettingsRow(
                     icon = Icons.Rounded.Security,

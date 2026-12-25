@@ -6,6 +6,7 @@ import com.example.data.local.AsmaPreferencesRepository
 import com.example.data.local.AsmaRepository
 import com.example.engine.AiClient
 import com.example.engine.CommandExecutor
+import com.example.engine.OfflineVoskWakeEngine
 import com.example.engine.VoiceEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ class AsmaApplication : Application() {
         private set
     lateinit var voiceEngine: VoiceEngine
         private set
+    lateinit var offlineWakeEngine: OfflineVoskWakeEngine
+        private set
     lateinit var commandExecutor: CommandExecutor
         private set
 
@@ -35,6 +38,7 @@ class AsmaApplication : Application() {
         repository = AsmaRepository(database, preferences)
         aiClient = AiClient(this)
         voiceEngine = VoiceEngine(this, aiClient, appScope)
+        offlineWakeEngine = OfflineVoskWakeEngine(this)
         commandExecutor = CommandExecutor(this)
     }
 }

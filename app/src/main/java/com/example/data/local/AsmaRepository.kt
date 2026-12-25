@@ -13,6 +13,8 @@ class AsmaRepository(
     val reminders: Flow<List<ReminderEntity>> = db.reminderDao().observeReminders()
     val triggers: Flow<List<TriggerEntity>> = db.triggerDao().observeTriggers()
     val sketches: Flow<List<SketchEntity>> = db.sketchDao().observeSketches()
+    val meetingNotes: Flow<List<MeetingNoteEntity>> = db.meetingNoteDao().observeNotes()
+    val notificationLogs: Flow<List<NotificationLogEntity>> = db.notificationLogDao().observeLogs()
 
     fun observeMissions(mode: String): Flow<List<MissionItemEntity>> =
         db.missionDao().observeByMode(mode)
@@ -76,4 +78,20 @@ class AsmaRepository(
     }
 
     suspend fun deleteSketch(sketch: SketchEntity) = db.sketchDao().delete(sketch)
+
+    suspend fun addMeetingNote(category: String, title: String, transcript: String, summary: String) {
+        db.meetingNoteDao().insert(
+            MeetingNoteEntity(category = category, title = title, transcript = transcript, summary = summary)
+        )
+    }
+
+    suspend fun deleteMeetingNote(note: MeetingNoteEntity) = db.meetingNoteDao().delete(note)
+
+    suspend fun addNotificationLog(appName: String, sender: String, content: String, smartReply: String) {
+        db.notificationLogDao().insert(
+            NotificationLogEntity(appName = appName, sender = sender, content = content, smartReply = smartReply)
+        )
+    }
+
+    suspend fun clearNotificationLogs() = db.notificationLogDao().clearAll()
 }

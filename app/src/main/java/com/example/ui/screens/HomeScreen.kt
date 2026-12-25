@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -165,6 +166,7 @@ fun HomeScreen(
                             emotionColor = emotion.glowColor,
                             rmsLevel = rmsLevel,
                             size = 42.dp,
+                            orbStyle = settings.orbStyle,
                             showOuterHalo = false,
                             onClick = onOpenVoice
                         )
@@ -191,6 +193,7 @@ fun HomeScreen(
                     emotionColor = emotion.glowColor,
                     rmsLevel = rmsLevel,
                     size = 170.dp,
+                    orbStyle = settings.orbStyle,
                     onClick = onTapAsma
                 )
                 Spacer(modifier = Modifier.height(20.dp))
@@ -251,16 +254,18 @@ fun HomeScreen(
             }
 
             // Smart Tools Grid
-            AsmaSectionHeader(title = "ASMA STUDIO & TOOLS", modifier = Modifier.align(Alignment.Start))
+            AsmaSectionHeader(title = "ASMA STUDIO & DISCOVER", modifier = Modifier.align(Alignment.Start))
             val tools = buildList {
+                add(SmartToolType.DISCOVER to Icons.Rounded.AutoAwesome)
+                add(SmartToolType.JARVIS_HUD to Icons.Rounded.Security)
+                add(SmartToolType.VISUAL_LENS to Icons.Rounded.Visibility)
+                add(SmartToolType.TRANSLATOR to Icons.Rounded.Translate)
                 if (settings.missionModeEnabled) add(SmartToolType.MISSION to Icons.Rounded.Flag)
                 if (settings.targetModeEnabled) add(SmartToolType.TARGET to Icons.Rounded.TrackChanges)
                 add(SmartToolType.SKETCH_BOARD to Icons.Rounded.Brush)
                 add(SmartToolType.CREATE_ART to Icons.Rounded.Palette)
                 add(SmartToolType.DEEP_RESEARCH to Icons.Rounded.Search)
                 add(SmartToolType.IDEAS to Icons.Rounded.Lightbulb)
-                add(SmartToolType.IMAGE_SEARCH to Icons.Rounded.AutoAwesome)
-                add(SmartToolType.VISUAL_LENS to Icons.Rounded.Visibility)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

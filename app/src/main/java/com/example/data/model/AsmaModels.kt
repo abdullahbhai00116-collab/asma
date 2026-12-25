@@ -6,8 +6,8 @@ import com.example.R
 import com.example.ui.theme.*
 
 /**
- * 10 original Pakistani-dress looks for Asma AI.
- * Default is BLUE_RED (Look 1).
+ * 10 original Pakistani-dress looks for Asma AI (exact Google Drive photos).
+ * Default is BLUE_RED (Look 01).
  */
 enum class AsmaLook(
     val id: String,
@@ -17,86 +17,16 @@ enum class AsmaLook(
     val auraColor: Color,
     val baseTiltDeg: Float
 ) {
-    BLUE_RED(
-        id = "blue_red",
-        title = "Blue Red",
-        subtitle = "Blue kurta, red dupatta",
-        imageRes = R.drawable.img_asma_blue_red,
-        auraColor = Color(0xFF4F7CFF),
-        baseTiltDeg = 0f
-    ),
-    GREY_FLOWERS(
-        id = "grey_flowers",
-        title = "Grey Flowers",
-        subtitle = "Grey shalwar kameez & flower clips",
-        imageRes = R.drawable.img_asma_grey_flowers,
-        auraColor = Color(0xFFB4A3D8),
-        baseTiltDeg = -1.2f
-    ),
-    EMERALD_GREEN(
-        id = "emerald_green",
-        title = "Emerald Green",
-        subtitle = "Emerald embroidered suit",
-        imageRes = R.drawable.img_asma_emerald_green,
-        auraColor = Color(0xFF28C78C),
-        baseTiltDeg = 1.1f
-    ),
-    PINK_LEHENGA(
-        id = "pink_lehenga",
-        title = "Pink Lehenga",
-        subtitle = "Blush rose gota lehenga",
-        imageRes = R.drawable.img_asma_pink_lehenga,
-        auraColor = Color(0xFFFF7EB6),
-        baseTiltDeg = -0.9f
-    ),
-    WHITE_GOLD(
-        id = "white_gold",
-        title = "White Gold",
-        subtitle = "Ivory & antique gold",
-        imageRes = R.drawable.img_asma_white_gold,
-        auraColor = Color(0xFFF3D59B),
-        baseTiltDeg = 0.8f
-    ),
-    MUSTARD(
-        id = "mustard",
-        title = "Mustard",
-        subtitle = "Mustard mirrorwork kurta",
-        imageRes = R.drawable.img_asma_mustard,
-        auraColor = Color(0xFFFFB733),
-        baseTiltDeg = -1.1f
-    ),
-    PURPLE(
-        id = "purple",
-        title = "Purple",
-        subtitle = "Amethyst zari suit",
-        imageRes = R.drawable.img_asma_purple,
-        auraColor = Color(0xFFA86BFF),
-        baseTiltDeg = 1.0f
-    ),
-    MAROON(
-        id = "maroon",
-        title = "Maroon",
-        subtitle = "Velvet maroon zardozi",
-        imageRes = R.drawable.img_asma_maroon,
-        auraColor = Color(0xFFD64564),
-        baseTiltDeg = -0.8f
-    ),
-    TEAL(
-        id = "teal",
-        title = "Teal",
-        subtitle = "Peacock teal kurta",
-        imageRes = R.drawable.img_asma_teal,
-        auraColor = Color(0xFF2AC9C9),
-        baseTiltDeg = 1.2f
-    ),
-    BLACK_GOLD(
-        id = "black_gold",
-        title = "Black Gold",
-        subtitle = "Jet black & gold net",
-        imageRes = R.drawable.img_asma_black_gold,
-        auraColor = Color(0xFFE8C87A),
-        baseTiltDeg = -0.7f
-    );
+    BLUE_RED("blue_red", "Blue Red", "Blue kurta, red dupatta", R.drawable.img_asma_blue_red, Color(0xFF4F7CFF), 0f),
+    GREY_FLOWERS("grey_flowers", "Grey Flowers", "Grey shalwar kameez & flower clips", R.drawable.img_asma_grey_flowers, Color(0xFFB4A3D8), -1.2f),
+    EMERALD_GREEN("emerald_green", "Emerald Green", "Emerald embroidered suit", R.drawable.img_asma_emerald_green, Color(0xFF28C78C), 1.1f),
+    PINK_LEHENGA("pink_lehenga", "Pink Lehenga", "Blush rose gota lehenga", R.drawable.img_asma_pink_lehenga, Color(0xFFFF7EB6), -0.9f),
+    WHITE_GOLD("white_gold", "White Gold", "Ivory & antique gold", R.drawable.img_asma_white_gold, Color(0xFFF3D59B), 0.8f),
+    MUSTARD("mustard", "Mustard", "Mustard mirrorwork kurta", R.drawable.img_asma_mustard, Color(0xFFFFB733), -1.1f),
+    PURPLE("purple", "Purple", "Amethyst zari suit", R.drawable.img_asma_purple, Color(0xFFA86BFF), 1.0f),
+    MAROON("maroon", "Maroon", "Velvet maroon zardozi", R.drawable.img_asma_maroon, Color(0xFFD64564), -0.8f),
+    TEAL("teal", "Teal", "Peacock teal kurta", R.drawable.img_asma_teal, Color(0xFF2AC9C9), 1.2f),
+    BLACK_GOLD("black_gold", "Black Gold", "Jet black & gold net", R.drawable.img_asma_black_gold, Color(0xFFE8C87A), -0.7f);
 
     companion object {
         val DEFAULT = BLUE_RED
@@ -105,7 +35,7 @@ enum class AsmaLook(
 }
 
 /**
- * Exact voice list in the required order. Default: KORE (Firm).
+ * Exact LIA AI voice list & order. Default: KORE (Firm).
  */
 enum class AsmaVoice(
     val id: String,
@@ -198,6 +128,17 @@ enum class AsmaEmotion(
     }
 }
 
+enum class OrbStyle(val id: String, val label: String, val subtitle: String) {
+    CLASSIC("classic", "Classic", "Soft peach-pink pearl orb"),
+    ENERGY("energy", "Energy", "Radiant living aurora plasma"),
+    NEON("neon", "Neon", "Electric violet-cyan cyber halo");
+
+    companion object {
+        val DEFAULT = CLASSIC
+        fun fromId(id: String?): OrbStyle = entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
 enum class AsmaAssistantState {
     IDLE, LISTENING, THINKING, SPEAKING, GUARDED
 }
@@ -213,11 +154,23 @@ enum class ResponseStyle(val id: String, val label: String, val hint: String) {
     }
 }
 
-enum class AiProvider(val id: String, val label: String, val subtitle: String, val defaultModel: String, val isFreeTierFirst: Boolean) {
+/**
+ * Multi-provider connectors ordered FREE MODELS FIRST.
+ */
+enum class AiProvider(
+    val id: String,
+    val label: String,
+    val subtitle: String,
+    val defaultModel: String,
+    val isFreeTierFirst: Boolean
+) {
     GEMINI("gemini", "Gemini (Free)", "Recommended free key • Live-style replies", "gemini-2.0-flash", true),
     GROQ("groq", "Groq (Free)", "Ultra-fast free Llama/Mixtral models", "llama-3.3-70b-versatile", true),
     OPENROUTER("openrouter", "OpenRouter (Free)", "Free community models (:free)", "meta-llama/llama-3.3-70b-instruct:free", true),
-    OFFLINE("offline", "Offline Phone Voice", "Instant local feelings & phone commands", "local-engine", false);
+    PERPLEXITY("perplexity", "Perplexity (Sonar)", "Live web research with citations", "sonar", false),
+    OPENAI("openai", "OpenAI (GPT)", "GPT-4o / GPT-4o-mini connector", "gpt-4o-mini", false),
+    CLAUDE("claude", "Claude (Anthropic)", "Claude 3.5 / 3.7 Sonnet connector", "claude-3-5-haiku-latest", false),
+    OFFLINE("offline", "Offline On-Device AI", "Vosk speech + ML Kit vision + local feelings", "on-device-vosk-mlkit", false);
 
     companion object {
         fun fromId(id: String?): AiProvider = entries.firstOrNull { it.id == id } ?: GEMINI
@@ -277,13 +230,20 @@ data class AsmaSettings(
     val voiceVolume: Int = 65,
     val feelingsEnabled: Boolean = true,
     val look: AsmaLook = AsmaLook.DEFAULT,
+    val orbStyle: OrbStyle = OrbStyle.DEFAULT,
     val orbGlowIntensity: Float = 0.85f,
+    val edgeGlowEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
     val showAvatarOnHome: Boolean = true,
+    val offlineWakeWordEnabled: Boolean = true,
     val wakeWord: String = "Hey Asma",
     val wakeWordEnabled: Boolean = true,
     val guardModeActive: Boolean = false,
     val ownerVoiceSamples: Int = 0,
     val ownerVoiceFingerprint: String = "",
+    val callScreeningEnabled: Boolean = false,
+    val callAutoSummaryEnabled: Boolean = true,
+    val notificationReadEnabled: Boolean = false,
     val aiProvider: AiProvider = AiProvider.GEMINI,
     val geminiApiKey: String = "",
     val geminiModel: String = "gemini-2.0-flash",
@@ -291,6 +251,13 @@ data class AsmaSettings(
     val groqModel: String = "llama-3.3-70b-versatile",
     val openRouterApiKey: String = "",
     val openRouterModel: String = "meta-llama/llama-3.3-70b-instruct:free",
+    val openAiApiKey: String = "",
+    val openAiModel: String = "gpt-4o-mini",
+    val claudeApiKey: String = "",
+    val claudeModel: String = "claude-3-5-haiku-latest",
+    val perplexityApiKey: String = "",
+    val perplexityModel: String = "sonar",
+    val tavilyApiKey: String = "",
     val elevenLabsApiKey: String = "",
     val onboardingCompleted: Boolean = false,
     val interruptionEnabled: Boolean = true,
@@ -314,15 +281,26 @@ enum class ConfirmationActionType {
 }
 
 enum class SmartToolType(val id: String, val title: String, val subtitle: String) {
-    MISSION("mission", "Mission Mode", "Step-by-step goals"),
+    DISCOVER("discover", "Discover All", "Every AI tool & mode"),
+    JARVIS_HUD("jarvis_hud", "Jarvis Mode", "Mobile control HUD"),
+    VISUAL_LENS("lens", "Visual Lens", "Live OCR, objects & QR"),
+    TRANSLATOR("translator", "Translator", "Offline live translation"),
+    MISSION("mission", "Mission Mode", "Autonomous step agent"),
     TARGET("target", "Target Mode", "Daily focus targets"),
-    IDEAS("ideas", "Ideas", "Smart suggestions"),
-    DEEP_RESEARCH("research", "Deep Research", "Structured analysis"),
-    IMAGE_SEARCH("img_search", "Image Search", "Search visuals"),
-    CREATE_ART("create_art", "Create Art", "Generate artwork"),
+    DEEP_RESEARCH("research", "Deep Research", "Analysis with sources"),
+    IMAGE_SEARCH("img_search", "Image Search", "Search visuals & refs"),
+    CREATE_ART("create_art", "Create Art", "Generate & edit images"),
     SKETCH_BOARD("sketch", "Sketch Board", "Draw, save & share"),
-    VISUAL_LENS("lens", "Visual Lens", "Camera & screen info"),
-    REMINDERS("reminders", "Reminders", "Voice alerts"),
-    TRIGGERS("triggers", "Auto Triggers", "Voice shortcuts"),
-    DAILY_INSIGHT("insight", "Daily Insight", "Personalized wisdom")
+    MEETING_NOTES("meeting_notes", "Call & Notes", "Summaries & action items"),
+    WORLD_MODEL("world_model", "World Model", "Memory, habits & context"),
+    CALL_ASSISTANT("call_assistant", "Call Assistant", "Screen & summarize calls"),
+    AURA_CONTROL("aura", "Aura Control", "Orb styles, glow & haptics"),
+    IDEAS("ideas", "Ideas", "Proactive suggestions"),
+    REMINDERS("reminders", "Reminders", "Smart voice alerts"),
+    TRIGGERS("triggers", "Auto Triggers", "Time, event & phrases"),
+    DAILY_INSIGHT("insight", "Daily Insight", "Personalized briefing")
 }
+
+data class ResearchSource(val title: String, val url: String, val snippet: String)
+
+data class AgentStep(val index: Int, val description: String, val status: String, val needsConfirm: Boolean = false)

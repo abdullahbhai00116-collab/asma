@@ -2,12 +2,16 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.model.AiProvider
 import com.example.data.model.AsmaEmotion
 import com.example.data.model.AsmaLook
 import com.example.data.model.AsmaMood
 import com.example.data.model.AsmaSettings
 import com.example.data.model.AsmaVoice
+import com.example.data.model.OrbStyle
 import com.example.data.model.ResponseStyle
+import com.example.data.model.SmartToolType
+import com.example.engine.AiClient
 import com.example.engine.CommandExecutor
 import com.example.engine.CommandResult
 import com.example.engine.EmotionEngine
@@ -148,5 +152,64 @@ class AsmaAiVerificationTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         assertEquals("Asma AI", ctx.getString(R.string.app_name))
         assertEquals("Made in Pakistan", ctx.getString(R.string.made_in_pakistan))
+    }
+
+    @Test
+    fun `v2 providers are ordered free-first and include OpenAI Claude Perplexity`() {
+        val providers = AiProvider.entries
+        assertTrue(providers.take(3).all { it.isFreeTierFirst })
+        assertEquals(listOf(AiProvider.GEMINI, AiProvider.GROQ, AiProvider.OPENROUTER), providers.take(3))
+        assertTrue(providers.contains(AiProvider.PERPLEXITY))
+        assertTrue(providers.contains(AiProvider.OPENAI))
+        assertTrue(providers.contains(AiProvider.CLAUDE))
+        assertTrue(providers.contains(AiProvider.OFFLINE))
+    }
+
+    @Test
+    fun `v2 orb styles and smart tools and settings defaults exist`() {
+        assertEquals(listOf(OrbStyle.CLASSIC, OrbStyle.ENERGY, OrbStyle.NEON), OrbStyle.entries)
+        val s = AsmaSettings()
+        assertEquals(OrbStyle.CLASSIC, s.orbStyle)
+        assertTrue(s.edgeGlowEnabled)
+        assertTrue(s.hapticsEnabled)
+        assertTrue(s.offlineWakeWordEnabled)
+        assertFalse(s.callScreeningEnabled)
+        assertTrue(SmartToolType.entries.containsAll(
+            listOf(
+                SmartToolType.DISCOVER,
+                SmartToolType.JARVIS_HUD,
+                SmartToolType.VISUAL_LENS,
+                SmartToolType.TRANSLATOR,
+                SmartToolType.MEETING_NOTES,
+                SmartToolType.WORLD_MODEL,
+                SmartToolType.CALL_ASSISTANT,
+                SmartToolType.AURA_CONTROL
+            )
+        ))
+    }
+
+    @Test
+    fun `v2 autonomous mission planner flags sensitive payment and delete goals`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val ai = AiClient(ctx)
+
+        val safeSteps = ai.planAutonomousSteps("Prepare my study plan for finals")
+        assertEquals(4, safeSteps.size)
+        assertFalse(safeSteps.any { it.needsConfirm })
+
+        val riskySteps = ai.planAutonomousSteps("Pay 5000 via Easypaisa and delete old receipts")
+        assertTrue(riskySteps.any { it.needsConfirm })
+    }
+
+    @Test
+    fun `v2 mobile commands handle navigation volume and system toggles`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val exec = CommandExecutor(ctx)
+
+        assertTrue(exec.parseAndExecute("go back", false, true, emptyList()) is CommandResult.Executed)
+        assertTrue(exec.parseAndExecute("swipe left", false, true, emptyList()) is CommandResult.Executed)
+        assertTrue(exec.parseAndExecute("volume up", false, true, emptyList()) is CommandResult.Executed)
+        assertTrue(exec.parseAndExecute("open wifi settings", false, true, emptyList()) is CommandResult.Executed)
+        assertTrue(exec.parseAndExecute("bluetooth", false, true, emptyList()) is CommandResult.Executed)
     }
 }

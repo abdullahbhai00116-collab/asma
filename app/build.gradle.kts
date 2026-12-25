@@ -16,10 +16,14 @@ android {
     applicationId = "com.aistudio.asmaai.pkrzqm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  androidResources {
+    noCompress += listOf("tflite", "mdl", "fst", "ie", "conf", "int", "dubm", "mat", "stats")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -87,10 +91,10 @@ dependencies {
   // implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
-  // implementation(libs.androidx.camera.camera2)
-  // implementation(libs.androidx.camera.core)
-  // implementation(libs.androidx.camera.lifecycle)
-  // implementation(libs.androidx.camera.view)
+  implementation(libs.androidx.camera.camera2)
+  implementation(libs.androidx.camera.core)
+  implementation(libs.androidx.camera.lifecycle)
+  implementation(libs.androidx.camera.view)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
@@ -107,18 +111,18 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
-  // implementation(libs.firebase.ai)
-  // Uncomment to use Firestore:
-  // implementation(libs.firebase.firestore)
-
-  // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
-  // Sign-In via Credential Manager:
-  // implementation(libs.firebase.auth)
-  // implementation(libs.androidx.credentials)
-  // implementation(libs.androidx.credentials.play.services)
-  // implementation(libs.googleid)
-  // implementation(libs.firebase.appcheck.recaptcha)
-  // implementation(libs.firebase.appcheck.debug)
+  // On-device AI & Vision (ML Kit bundled models — real offline OCR, labeling, objects, QR, translate, smart reply)
+  implementation(libs.mlkit.text.recognition)
+  implementation(libs.mlkit.text.recognition.devanagari)
+  implementation(libs.mlkit.image.labeling)
+  implementation(libs.mlkit.obj.detection)
+  implementation(libs.mlkit.barcode.scanning)
+  implementation(libs.mlkit.language.id)
+  implementation(libs.mlkit.translate)
+  implementation(libs.mlkit.smart.reply)
+  // Real offline speech recognition & wake word engine (Vosk + JNA)
+  implementation(libs.vosk.android)
+  implementation("${libs.net.java.jna.get()}@aar")
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)

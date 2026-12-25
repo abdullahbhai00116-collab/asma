@@ -105,6 +105,30 @@ interface SketchDao {
     suspend fun delete(sketch: SketchEntity)
 }
 
+@Dao
+interface MeetingNoteDao {
+    @Query("SELECT * FROM meeting_notes ORDER BY createdAt DESC")
+    fun observeNotes(): Flow<List<MeetingNoteEntity>>
+
+    @Insert
+    suspend fun insert(note: MeetingNoteEntity)
+
+    @Delete
+    suspend fun delete(note: MeetingNoteEntity)
+}
+
+@Dao
+interface NotificationLogDao {
+    @Query("SELECT * FROM notification_logs ORDER BY timestamp DESC LIMIT 50")
+    fun observeLogs(): Flow<List<NotificationLogEntity>>
+
+    @Insert
+    suspend fun insert(log: NotificationLogEntity)
+
+    @Query("DELETE FROM notification_logs")
+    suspend fun clearAll()
+}
+
 @Database(
     entities = [
         ChatMessageEntity::class,
@@ -112,9 +136,11 @@ interface SketchDao {
         ReminderEntity::class,
         TriggerEntity::class,
         MissionItemEntity::class,
-        SketchEntity::class
+        SketchEntity::class,
+        MeetingNoteEntity::class,
+        NotificationLogEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AsmaDatabase : RoomDatabase() {
@@ -124,6 +150,8 @@ abstract class AsmaDatabase : RoomDatabase() {
     abstract fun triggerDao(): TriggerDao
     abstract fun missionDao(): MissionDao
     abstract fun sketchDao(): SketchDao
+    abstract fun meetingNoteDao(): MeetingNoteDao
+    abstract fun notificationLogDao(): NotificationLogDao
 
     companion object {
         @Volatile
