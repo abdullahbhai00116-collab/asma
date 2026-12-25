@@ -16,14 +16,24 @@ android {
     applicationId = "com.aistudio.asmaai.pkrzqm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 2
-    versionName = "2.0"
+    versionCode = 4
+    versionName = "3.1"
+
+    ndk {
+      abiFilters += listOf("arm64-v8a", "x86_64")
+    }
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   androidResources {
-    noCompress += listOf("tflite", "mdl", "fst", "ie", "conf", "int", "dubm", "mat", "stats")
+    noCompress += listOf("tflite")
+  }
+
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -46,8 +56,9 @@ android {
 
   buildTypes {
     release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
+      isCrunchPngs = true
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -118,7 +129,8 @@ dependencies {
   implementation(libs.mlkit.obj.detection)
   implementation(libs.mlkit.barcode.scanning)
   implementation(libs.mlkit.language.id)
-  implementation(libs.mlkit.translate)
+  // Commented out to keep APK strictly under 60 MB; Translator uses ML Kit Language ID + free MyMemory API
+  // implementation(libs.mlkit.translate)
   implementation(libs.mlkit.smart.reply)
   // Real offline speech recognition & wake word engine (Vosk + JNA)
   implementation(libs.vosk.android)

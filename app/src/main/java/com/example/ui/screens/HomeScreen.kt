@@ -29,11 +29,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.TrackChanges
@@ -256,6 +258,8 @@ fun HomeScreen(
             // Smart Tools Grid
             AsmaSectionHeader(title = "ASMA STUDIO & DISCOVER", modifier = Modifier.align(Alignment.Start))
             val tools = buildList {
+                add(SmartToolType.DEVELOPER_MODE to Icons.Rounded.Code)
+                add(SmartToolType.WHITEBOARD_TEACHER to Icons.Rounded.School)
                 add(SmartToolType.DISCOVER to Icons.Rounded.AutoAwesome)
                 add(SmartToolType.JARVIS_HUD to Icons.Rounded.Security)
                 add(SmartToolType.VISUAL_LENS to Icons.Rounded.Visibility)

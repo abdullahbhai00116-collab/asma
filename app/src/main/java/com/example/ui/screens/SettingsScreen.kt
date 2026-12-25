@@ -25,7 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SettingsAccessibility
 import androidx.compose.material.icons.rounded.Speed
@@ -301,7 +304,7 @@ fun SettingsScreen(
                 AsmaSettingsRow(
                     icon = Icons.Rounded.Mic,
                     title = "Wake Word",
-                    subtitle = if (settings.wakeWordEnabled) "\"${settings.wakeWord}\" (offline Vosk ${if (settings.offlineWakeWordEnabled) "on" else "off"})" else "Off",
+                    subtitle = if (settings.wakeWordEnabled) "\"Hey Asma\" / \"Hi Asma\" (offline Vosk ${if (settings.offlineWakeWordEnabled) "on" else "off"})" else "Off",
                     testTag = "settings_row_wake_word",
                     onClick = onOpenWakeWord
                 )
@@ -399,6 +402,22 @@ fun SettingsScreen(
                     onClick = { onOpenTool(SmartToolType.DISCOVER) }
                 )
                 AsmaSettingsRow(
+                    icon = Icons.Rounded.Code,
+                    title = "Developer Mode (3D Forge)",
+                    subtitle = "Live website/app builder, preview, terminal, ZIP export",
+                    accentColor = EmotionCalm,
+                    testTag = "settings_row_developer_mode",
+                    onClick = { onOpenTool(SmartToolType.DEVELOPER_MODE) }
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.School,
+                    title = "Whiteboard Teacher",
+                    subtitle = "Step-by-step math & study solver on chalkboard",
+                    accentColor = GuardEmerald,
+                    testTag = "settings_row_whiteboard",
+                    onClick = { onOpenTool(SmartToolType.WHITEBOARD_TEACHER) }
+                )
+                AsmaSettingsRow(
                     icon = Icons.Rounded.Psychology,
                     title = "World Model & Memory",
                     subtitle = "Inspect facts & preferences Asma remembers locally",
@@ -459,6 +478,21 @@ fun SettingsScreen(
             AsmaSectionHeader("PRIVACY & ABOUT")
             AsmaSettingsGroup {
                 AsmaSettingsRow(
+                    icon = Icons.Rounded.Security,
+                    title = "Profile, SOS & Wallpaper",
+                    subtitle = "Emergency contact dial & set Asma Look wallpaper",
+                    accentColor = EmotionAngry,
+                    testTag = "settings_row_sos",
+                    onClick = { onOpenTool(SmartToolType.SOS_EMERGENCY) }
+                )
+                AsmaSettingsRow(
+                    icon = Icons.Rounded.BugReport,
+                    title = "Crash Report (Local)",
+                    subtitle = "View or clear local diagnostic logs on this phone",
+                    testTag = "settings_row_crash_report",
+                    onClick = { onOpenTool(SmartToolType.CRASH_REPORT) }
+                )
+                AsmaSettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
                     title = "Replay Setup Guide",
                     subtitle = "Asma speaks step-by-step setup instructions",
@@ -467,7 +501,7 @@ fun SettingsScreen(
                 AsmaSettingsRow(
                     icon = Icons.Rounded.Info,
                     title = "Privacy & About",
-                    subtitle = "Asma AI • Made in Pakistan • Local-only data",
+                    subtitle = "Asma AI v3.1 • Made in Pakistan • Local-only data",
                     showDivider = false,
                     testTag = "settings_row_about",
                     onClick = onShowAbout

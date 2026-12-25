@@ -92,6 +92,7 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
     val rmsLevel: StateFlow<Float> = voiceEngine.rmsLevel
 
     val offlineWakeReady: StateFlow<Boolean> = offlineWakeEngine.isModelReady
+    val offlineWakeDownloading: StateFlow<Boolean> = offlineWakeEngine.isDownloading
     val offlineWakeListening: StateFlow<Boolean> = offlineWakeEngine.isListening
     val offlineWakeStatus: StateFlow<String> = offlineWakeEngine.statusText
 
@@ -216,6 +217,10 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
                 _statusBanner.value = err
             }
         )
+    }
+
+    fun postStatus(message: String) {
+        _statusBanner.value = message
     }
 
     fun stopSpeaking() {
@@ -495,6 +500,20 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun downloadOfflineVoskModel() {
+        offlineWakeEngine.downloadModel { ok ->
+            viewModelScope.launch {
+                _statusBanner.value = if (ok) {
+                    "Offline Vosk model downloaded & ready!"
+                } else {
+                    "Offline model download failed. Check internet & try again."
+                }
+            }
+        }
+    }
+
+    fun isOfflineVoskInstalled(): Boolean = offlineWakeEngine.isModelInstalled()
+
     fun stopOfflineWakeWord() {
         offlineWakeEngine.stop()
         _statusBanner.value = "Offline wake listener stopped."
@@ -524,6 +543,41 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
         val line = if (enabled) "Guard Mode enabled. I will protect your phone." else "Guard Mode turned off."
         _lastReply.value = line
         voiceEngine.speak(line, settings.value, if (enabled) AsmaEmotion.SERIOUSNESS else AsmaEmotion.HAPPY)
+    }
+
+    fun setOnlyMyVoiceSession(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(onlyMyVoiceSessionEnabled = enabled) }
+        _statusBanner.value = if (enabled) {
+            if (settings.value.ownerVoiceSamples > 0) {
+                "Only-My-Voice session active (${settings.value.ownerVoiceSamples}/3 samples enrolled)."
+            } else {
+                "Only-My-Voice enabled — record 2-3 voice samples below to lock sessions to your voice."
+            }
+        } else {
+            "Only-My-Voice session lock turned off."
+        }
+    }
+
+    fun setTouchGuard(enabled: Boolean) = viewModelScope.launch {
+        repo.updateSettings { it.copy(touchGuardEnabled = enabled) }
+        _statusBanner.value = if (enabled) "Touch Guard enabled." else "Touch Guard disabled."
+    }
+
+    fun updateFloatingOverlay(transform: (AsmaSettings) -> AsmaSettings) = viewModelScope.launch {
+        repo.updateSettings(transform)
+    }
+
+    fun saveProfileAndSos(userName: String, sosName: String, sosPhone: String) = viewModelScope.launch {
+        repo.updateSettings {
+            it.copy(
+                userName = userName.trim(),
+                sosContactName = sosName.trim(),
+                sosContactPhone = sosPhone.trim()
+            )
+        }
+        if (userName.isNotBlank()) {
+            repo.saveMemory("User Name", userName.trim())
+        }
     }
 
     fun saveApiSettings(transform: (AsmaSettings) -> AsmaSettings) = viewModelScope.launch {
@@ -564,6 +618,24 @@ class AsmaViewModel(application: Application) : AndroidViewModel(application) {
             _statusBanner.value = "Floating orb & background listener started."
         } catch (_: Exception) {
             _statusBanner.value = "Grant Overlay & Microphone permissions first."
+        }
+    }
+
+    fun testSameScreenWake() {
+        val ctx = getApplication<Application>()
+        val intent = Intent(ctx, AsmaFloatingOrbService::class.java).apply {
+            action = AsmaFloatingOrbService.ACTION_TEST_WAKE
+            putExtra(AsmaFloatingOrbService.EXTRA_WAKE_WORD, settings.value.wakeWord)
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ctx.startForegroundService(intent)
+            } else {
+                ctx.startService(intent)
+            }
+            _statusBanner.value = "Testing same-screen wake (\"Kya kaam hai?\" + RGB edge glow)..."
+        } catch (_: Exception) {
+            _statusBanner.value = "Grant Display Over Other Apps permission first."
         }
     }
 

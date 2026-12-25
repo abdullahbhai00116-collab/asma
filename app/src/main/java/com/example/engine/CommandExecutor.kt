@@ -54,7 +54,7 @@ class CommandExecutor(private val context: Context) {
             } else {
                 lockPhoneNow()
                 CommandResult.Executed(
-                    reply = "You are not my boss, you cannot do this.",
+                    reply = "Tum mere boss nahi ho, tum ye nahi kar sakte.",
                     emotion = AsmaEmotion.SERIOUSNESS,
                     lockAfterSpeak = true
                 )
@@ -65,7 +65,7 @@ class CommandExecutor(private val context: Context) {
         if (guardModeActive && !isBossVerified) {
             lockPhoneNow()
             return CommandResult.Executed(
-                reply = "You are not my boss, you cannot do this.",
+                reply = "Tum mere boss nahi ho, tum ye nahi kar sakte.",
                 emotion = AsmaEmotion.ANGER,
                 lockAfterSpeak = true
             )
@@ -74,12 +74,13 @@ class CommandExecutor(private val context: Context) {
         // 3. Guard Mode activation phrase
         val enableGuardPhrases = listOf(
             "take care of my phone", "guard mode on", "guard my phone",
-            "phone ka khayal rakhna", "washroom", "protect my phone", "hifazat"
+            "phone ka khayal rakhna", "mere phone ka khayal rakho", "phone ka khayal rakho",
+            "washroom se", "washroom", "protect my phone", "hifazat"
         )
         if (enableGuardPhrases.any { lower.contains(it) }) {
             return CommandResult.GuardModeChanged(
                 enabled = true,
-                reply = "Sure boss, I will guard your phone carefully until you return. Guard Mode is now active!"
+                reply = "Ji boss, main aapke phone ka poora khayal rakhungi. Guard Mode active hai!"
             )
         }
 
@@ -285,7 +286,42 @@ class CommandExecutor(private val context: Context) {
             }
         }
 
-        // 15. Smart tool shortcuts
+        // 15. Smart tool shortcuts (Developer Mode, Whiteboard, Sketch, Mission, Target, SOS)
+        if (lower.contains("developer mode") || lower.contains("website banao") || lower.contains("app banao") ||
+            lower.contains("cafe ki") || lower.contains("build website") || lower.contains("code likho")) {
+            return CommandResult.TriggerTool("dev_mode", "Developer Mode ON! Opening the Live 3D Forge now.")
+        }
+        if (lower.contains("whiteboard") || lower.startsWith("solve ") || lower.contains("math question")) {
+            return CommandResult.TriggerTool("whiteboard", "Opening Whiteboard Teacher — let's solve it step by step.")
+        }
+        if (lower.contains("sos") || lower.contains("emergency")) {
+            return CommandResult.TriggerTool("sos", "Opening SOS Emergency & Profile.")
+        }
+        if (lower.contains("crash report") || lower.contains("diagnostic")) {
+            return CommandResult.TriggerTool("crash_report", "Opening local Crash Report.")
+        }
+        if (lower.contains("set alarm") || lower.contains("alarm laga")) {
+            val nums = Regex("\\d+").findAll(text).mapNotNull { it.value.toIntOrNull() }.toList()
+            val hour = (nums.getOrNull(0) ?: 7).coerceIn(0, 23)
+            val min = (nums.getOrNull(1) ?: 0).coerceIn(0, 59)
+            return setAlarm(hour, min, "Asma Alarm")
+        }
+        if (lower.contains("set timer") || lower.contains("timer laga")) {
+            val mins = Regex("\\d+").find(text)?.value?.toIntOrNull()?.coerceAtLeast(1) ?: 5
+            return setTimer(mins * 60, "Asma Timer")
+        }
+        if (lower.contains("read clipboard") || lower.contains("clipboard")) {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            return CommandResult.Executed(
+                if (clipText.isNotBlank()) "Your clipboard says: ${clipText.take(240)}" else "Your clipboard is empty.",
+                AsmaEmotion.CALM
+            )
+        }
+        if (lower.contains("change wallpaper") || lower.contains("wallpaper badlo")) {
+            openSystemSetting(Intent.ACTION_SET_WALLPAPER)
+            return CommandResult.Executed("Opened wallpaper picker. You can also set your Asma Look as wallpaper inside Settings.", AsmaEmotion.HAPPY)
+        }
         if (lower.contains("sketch board") || lower.contains("draw")) {
             return CommandResult.TriggerTool("sketch", "Opening your Sketch Board!")
         }
@@ -517,6 +553,36 @@ class CommandExecutor(private val context: Context) {
             context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
             context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    private fun setAlarm(hour: Int, minute: Int, label: String): CommandResult {
+        return try {
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
+                putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            CommandResult.Executed("Alarm set for ${String.format(Locale.US, "%02d:%02d", hour, minute)}.", AsmaEmotion.HAPPY)
+        } catch (_: Exception) {
+            CommandResult.Executed("No clock app found to set alarm.", AsmaEmotion.SORRY)
+        }
+    }
+
+    private fun setTimer(seconds: Int, label: String): CommandResult {
+        return try {
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_TIMER).apply {
+                putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+                putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            CommandResult.Executed("Timer started for ${seconds / 60} minute(s).", AsmaEmotion.HAPPY)
+        } catch (_: Exception) {
+            CommandResult.Executed("No clock app found to set timer.", AsmaEmotion.SORRY)
         }
     }
 }

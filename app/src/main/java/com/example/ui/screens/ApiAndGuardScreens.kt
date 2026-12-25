@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -53,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -252,8 +255,12 @@ fun PermissionsAndGuardScreen(
     onEnrollSample: () -> Unit,
     onResetVoice: () -> Unit,
     onToggleGuard: (Boolean) -> Unit,
+    onToggleOnlyMyVoice: (Boolean) -> Unit,
+    onToggleTouchGuard: (Boolean) -> Unit,
+    onUpdateFloatingOverlay: ((AsmaSettings) -> AsmaSettings) -> Unit,
     onTestIntruder: () -> Unit,
     onStartOrb: () -> Unit,
+    onTestSameScreenWake: () -> Unit,
     onStopOrb: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -298,7 +305,7 @@ fun PermissionsAndGuardScreen(
                     )
                 }
                 Text(
-                    text = "Owner voice enrolled: ${settings.ownerVoiceSamples}/3 recordings. Say \"Take care of my phone, I am just coming back from the washroom\" to arm Guard Mode.",
+                    text = "Owner voice enrolled: ${settings.ownerVoiceSamples}/3 recordings. Say \"mere phone ka khayal rakho, main washroom se ho ke aya hoon\" to arm Guard Mode.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextGrey
                 )
@@ -307,7 +314,7 @@ fun PermissionsAndGuardScreen(
                         onClick = onEnrollSample,
                         enabled = !isEnrolling,
                         colors = ButtonDefaults.buttonColors(containerColor = RoyalViolet),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).testTag("guard_enroll_voice_btn")
                     ) {
                         Icon(Icons.Rounded.Mic, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
@@ -317,12 +324,96 @@ fun PermissionsAndGuardScreen(
                         Text("Reset", color = TextGrey)
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Only-My-Voice Session", color = TextWhite, fontWeight = FontWeight.SemiBold)
+                        Text("Sessions require your enrolled voice (${settings.ownerVoiceSamples}/3)", color = TextGrey, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = settings.onlyMyVoiceSessionEnabled,
+                        onCheckedChange = onToggleOnlyMyVoice,
+                        colors = SwitchDefaults.colors(checkedTrackColor = GuardEmerald),
+                        modifier = Modifier.testTag("switch_only_my_voice")
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Touch Guard Security", color = TextWhite, fontWeight = FontWeight.SemiBold)
+                        Text("Lock & warn on unauthorized touch during Guard Mode", color = TextGrey, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = settings.touchGuardEnabled,
+                        onCheckedChange = onToggleTouchGuard,
+                        colors = SwitchDefaults.colors(checkedTrackColor = RoyalViolet),
+                        modifier = Modifier.testTag("switch_touch_guard")
+                    )
+                }
                 OutlinedButton(
                     onClick = onTestIntruder,
                     border = BorderStroke(1.dp, ActiveOrange.copy(alpha = 0.7f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("guard_test_intruder_btn")
                 ) {
                     Text("Test Non-Boss Command (\"Open YouTube\")", color = ActiveOrange)
+                }
+            }
+        }
+
+        AsmaSectionHeader("FLOATING OVERLAY & RGB EDGE GLOW")
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = ContainerPlum,
+            border = BorderStroke(1.dp, OutlinePurple),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Use Asma Look Photo", color = TextWhite, fontWeight = FontWeight.SemiBold)
+                        Text("Show circular portrait instead of glowing orb", color = TextGrey, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = settings.floatingOverlayUseLook,
+                        onCheckedChange = { v -> onUpdateFloatingOverlay { it.copy(floatingOverlayUseLook = v) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = OrbPink)
+                    )
+                }
+                Text("Floating Orb Size (${settings.floatingOrbSizeDp} dp)", color = TextWhite, style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = settings.floatingOrbSizeDp.toFloat(),
+                    onValueChange = { v -> onUpdateFloatingOverlay { it.copy(floatingOrbSizeDp = v.toInt()) } },
+                    valueRange = 48f..92f,
+                    colors = SliderDefaults.colors(thumbColor = OrbGoldRing, activeTrackColor = RoyalViolet)
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Aura Border Ring", color = TextWhite, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = settings.floatingAuraBorderEnabled,
+                        onCheckedChange = { v -> onUpdateFloatingOverlay { it.copy(floatingAuraBorderEnabled = v) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = OrbGoldRing)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Voice Visualizer Ring", color = TextWhite, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = settings.floatingVisualizerEnabled,
+                        onCheckedChange = { v -> onUpdateFloatingOverlay { it.copy(floatingVisualizerEnabled = v) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = SoftLavender)
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Rotating RGB Edge Glow", color = TextWhite, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = settings.floatingRgbEdgeGlowEnabled,
+                        onCheckedChange = { v -> onUpdateFloatingOverlay { it.copy(floatingRgbEdgeGlowEnabled = v) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = EmotionCalm)
+                    )
+                }
+                OutlinedButton(
+                    onClick = onTestSameScreenWake,
+                    border = BorderStroke(1.dp, EmotionCalm.copy(alpha = 0.8f)),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("btn_test_same_screen_wake")
+                ) {
+                    Text("Test Same-Screen Wake (RGB Glow)", color = EmotionCalm)
                 }
             }
         }

@@ -70,11 +70,48 @@ class AsmaAccessibilityService : AccessibilityService() {
         var current: AccessibilityNodeInfo? = node
         while (current != null) {
             if (current.isClickable) {
+                val bounds = android.graphics.Rect()
+                current.getBoundsInScreen(bounds)
+                showTapIndicator(bounds.exactCenterX(), bounds.exactCenterY())
                 return current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
             current = current.parent
         }
         return false
+    }
+
+    private fun showTapIndicator(cx: Float, cy: Float) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) return
+        val wm = getSystemService(WINDOW_SERVICE) as? android.view.WindowManager ?: return
+        val size = (44 * resources.displayMetrics.density).toInt()
+        val dot = android.view.View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.argb(110, 255, 126, 182))
+                setStroke((2.5f * resources.displayMetrics.density).toInt(), android.graphics.Color.parseColor("#E8C87A"))
+            }
+        }
+        val params = android.view.WindowManager.LayoutParams(
+            size,
+            size,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            else @Suppress("DEPRECATION") android.view.WindowManager.LayoutParams.TYPE_PHONE,
+            android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            android.graphics.PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            x = (cx - size / 2f).toInt()
+            y = (cy - size / 2f).toInt()
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            try {
+                wm.addView(dot, params)
+                dot.postDelayed({
+                    try { wm.removeView(dot) } catch (_: Exception) {}
+                }, 650L)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun typeTextIntoFocusedField(text: String): Boolean {

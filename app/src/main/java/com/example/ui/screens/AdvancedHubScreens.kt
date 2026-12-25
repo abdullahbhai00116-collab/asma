@@ -28,7 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Flag
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.rounded.NoteAlt
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
@@ -94,6 +97,8 @@ fun DiscoverHubScreen(
     onBack: () -> Unit
 ) {
     val entries = listOf(
+        Triple(SmartToolType.DEVELOPER_MODE, Icons.Rounded.Code, EmotionCalm),
+        Triple(SmartToolType.WHITEBOARD_TEACHER, Icons.Rounded.School, GuardEmerald),
         Triple(SmartToolType.JARVIS_HUD, Icons.Rounded.Speed, EmotionCalm),
         Triple(SmartToolType.VISUAL_LENS, Icons.Rounded.Visibility, OrbPink),
         Triple(SmartToolType.TRANSLATOR, Icons.Rounded.Translate, EmotionHappy),
@@ -110,7 +115,9 @@ fun DiscoverHubScreen(
         Triple(SmartToolType.IDEAS, Icons.Rounded.Lightbulb, EmotionHappy),
         Triple(SmartToolType.REMINDERS, Icons.Rounded.NotificationsActive, ActiveOrange),
         Triple(SmartToolType.TRIGGERS, Icons.Rounded.Security, SoftLavender),
-        Triple(SmartToolType.DAILY_INSIGHT, Icons.Rounded.AutoAwesome, OrbGoldRing)
+        Triple(SmartToolType.DAILY_INSIGHT, Icons.Rounded.AutoAwesome, OrbGoldRing),
+        Triple(SmartToolType.SOS_EMERGENCY, Icons.Rounded.Call, EmotionAngry),
+        Triple(SmartToolType.CRASH_REPORT, Icons.Rounded.BugReport, TextGrey)
     )
 
     Column(

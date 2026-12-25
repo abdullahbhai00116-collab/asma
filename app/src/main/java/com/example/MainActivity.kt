@@ -61,6 +61,8 @@ import com.example.ui.screens.AsmaLooksScreen
 import com.example.ui.screens.AuraControlScreen
 import com.example.ui.screens.CallAssistantAndNotesScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.CrashReportScreen
+import com.example.ui.screens.DeveloperModeScreen
 import com.example.ui.screens.DiscoverHubScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
@@ -71,9 +73,11 @@ import com.example.ui.screens.OnboardingOverlay
 import com.example.ui.screens.PermissionsAndGuardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartToolHostScreen
+import com.example.ui.screens.SosAndProfileScreen
 import com.example.ui.screens.TranslatorScreen
 import com.example.ui.screens.VisualLensScreen
 import com.example.ui.screens.VoiceScreen
+import com.example.ui.screens.WhiteboardTeacherScreen
 import com.example.ui.screens.WorldModelScreen
 import com.example.ui.theme.*
 
@@ -82,21 +86,36 @@ private enum class SettingsSubPage {
 }
 
 class MainActivity : ComponentActivity() {
+    private var openToolState by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val openVoiceImmediately = intent?.getBooleanExtra("open_voice", false) == true
+        openToolState = intent?.getStringExtra("open_tool")
         setContent {
             AsmaAITheme {
-                AsmaRootApp(openVoiceInitially = openVoiceImmediately)
+                AsmaRootApp(
+                    openVoiceInitially = openVoiceImmediately,
+                    openToolInitially = openToolState,
+                    onConsumeOpenTool = { openToolState = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("open_tool")?.let { openToolState = it }
     }
 }
 
 @Composable
 fun AsmaRootApp(
     openVoiceInitially: Boolean = false,
+    openToolInitially: String? = null,
+    onConsumeOpenTool: () -> Unit = {},
     vm: AsmaViewModel = viewModel()
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -111,6 +130,7 @@ fun AsmaRootApp(
     val researchSources by vm.researchSources.collectAsStateWithLifecycle()
     val agentSteps by vm.agentSteps.collectAsStateWithLifecycle()
     val offlineWakeStatus by vm.offlineWakeStatus.collectAsStateWithLifecycle()
+    val offlineWakeDownloading by vm.offlineWakeDownloading.collectAsStateWithLifecycle()
     val offlineWakeListening by vm.offlineWakeListening.collectAsStateWithLifecycle()
     val emotion by vm.currentEmotion.collectAsStateWithLifecycle()
     val assistantState by vm.assistantState.collectAsStateWithLifecycle()
@@ -166,6 +186,13 @@ fun AsmaRootApp(
         statusBanner?.let {
             snackbarHostState.showSnackbar(it)
             vm.clearStatusBanner()
+        }
+    }
+
+    LaunchedEffect(openToolInitially) {
+        if (!openToolInitially.isNullOrBlank()) {
+            SmartToolType.entries.firstOrNull { it.id == openToolInitially }?.let { vm.openTool(it) }
+            onConsumeOpenTool()
         }
     }
 
@@ -225,6 +252,24 @@ fun AsmaRootApp(
                         SmartToolType.WORLD_MODEL -> WorldModelScreen(
                             settings = settings,
                             memories = memories,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.DEVELOPER_MODE -> DeveloperModeScreen(
+                            settings = settings,
+                            onSpeak = vm::speakPlainText,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.WHITEBOARD_TEACHER -> WhiteboardTeacherScreen(
+                            onSpeakStep = vm::speakPlainText,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.SOS_EMERGENCY -> SosAndProfileScreen(
+                            settings = settings,
+                            onSaveProfile = vm::saveProfileAndSos,
+                            onStatus = vm::postStatus,
+                            onBack = { vm.openTool(null) }
+                        )
+                        SmartToolType.CRASH_REPORT -> CrashReportScreen(
                             onBack = { vm.openTool(null) }
                         )
                         else -> SmartToolHostScreen(
@@ -290,8 +335,12 @@ fun AsmaRootApp(
                         onEnrollSample = vm::enrollOwnerVoiceSample,
                         onResetVoice = vm::resetOwnerVoice,
                         onToggleGuard = vm::setGuardMode,
+                        onToggleOnlyMyVoice = vm::setOnlyMyVoiceSession,
+                        onToggleTouchGuard = vm::setTouchGuard,
+                        onUpdateFloatingOverlay = vm::updateFloatingOverlay,
                         onTestIntruder = vm::triggerGuardIntruderTest,
                         onStartOrb = vm::startFloatingOrbService,
+                        onTestSameScreenWake = vm::testSameScreenWake,
                         onStopOrb = vm::stopFloatingOrbService,
                         onBack = { subPage = SettingsSubPage.NONE }
                     )
@@ -451,7 +500,7 @@ fun AsmaRootApp(
                             OutlinedTextField(
                                 value = draftWake,
                                 onValueChange = { draftWake = it },
-                                label = { Text("Wake phrase") },
+                                label = { Text("Primary wake phrase (Hey Asma / Hi Asma)") },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedTextColor = TextWhite,
@@ -461,6 +510,12 @@ fun AsmaRootApp(
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "Both \"Hey Asma\" and \"Hi Asma\" trigger same-screen wake with the floating orb & rotating RGB edge glow.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextGrey
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 "Offline Engine: $offlineWakeStatus",
@@ -468,15 +523,27 @@ fun AsmaRootApp(
                                 color = if (offlineWakeListening) GuardEmerald else SoftLavender
                             )
                             Spacer(modifier = Modifier.height(6.dp))
-                            TextButton(
-                                onClick = {
-                                    if (offlineWakeListening) vm.stopOfflineWakeWord() else vm.startOfflineWakeWord()
+                            if (!vm.isOfflineVoskInstalled()) {
+                                TextButton(
+                                    enabled = !offlineWakeDownloading,
+                                    onClick = { vm.downloadOfflineVoskModel() }
+                                ) {
+                                    Text(
+                                        if (offlineWakeDownloading) "Downloading (~40 MB)..." else "Download Offline Model (~40 MB)",
+                                        color = EmotionCalm
+                                    )
                                 }
-                            ) {
-                                Text(
-                                    if (offlineWakeListening) "Stop Offline Listener" else "Start Offline Wake Listener Now",
-                                    color = OrbPeach
-                                )
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        if (offlineWakeListening) vm.stopOfflineWakeWord() else vm.startOfflineWakeWord()
+                                    }
+                                ) {
+                                    Text(
+                                        if (offlineWakeListening) "Stop Offline Listener" else "Start Offline Wake Listener Now",
+                                        color = OrbPeach
+                                    )
+                                }
                             }
                         }
                     },
@@ -515,7 +582,7 @@ fun AsmaRootApp(
                     },
                     text = {
                         Text(
-                            "Version 2.0 (Code 2)\nSelected Look: ${settings.look.title}\n\nPowered by bundled on-device Vosk speech/wake recognition, ML Kit OCR/vision/translation/QR/smart replies, CameraX live lens, and 10 high-resolution Pakistani-dress looks. Your conversations, memories, sketches, notes, and API keys stay strictly on your device. No login, no license key, no PC control, no VPN, and no external promotional links.",
+                            "Version 3.1 (Code 4)\nSelected Look: ${settings.look.title}\n\nPowered by on-device ML Kit OCR/vision/QR/language-ID/smart replies, CameraX live lens, Vosk native engine (with optional one-tap ~40 MB offline model download), same-screen floating orb + rotating RGB edge glow, Developer Mode 3D Forge with live WebView preview & ZIP export, Whiteboard Teacher, SOS & local crash logs, and 10 high-resolution Pakistani-dress looks. Your data and API keys stay strictly on your device. No login, no license key, no PC control, no VPN, and no external promotional links.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextGrey
                         )

@@ -1,13 +1,9 @@
 package com.example.engine
 
 import android.graphics.Bitmap
-import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.smartreply.SmartReply
 import com.google.mlkit.nl.smartreply.TextMessage
-import com.google.mlkit.nl.translate.TranslateLanguage
-import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
@@ -17,7 +13,14 @@ import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 data class VisionScanResult(
@@ -118,34 +121,39 @@ object OnDeviceMlKitEngine {
             .addOnFailureListener { cont.resume("und") }
     }
 
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
     suspend fun translateOffline(text: String, sourceCode: String, targetCode: String): Result<String> =
-        suspendCancellableCoroutine { cont ->
-            val src = TranslateLanguage.fromLanguageTag(sourceCode.substringBefore("-"))
-                ?: TranslateLanguage.ENGLISH
-            val dst = TranslateLanguage.fromLanguageTag(targetCode.substringBefore("-"))
-                ?: TranslateLanguage.URDU
-            val options = TranslatorOptions.Builder()
-                .setSourceLanguage(src)
-                .setTargetLanguage(dst)
-                .build()
-            val translator = Translation.getClient(options)
-            val conditions = DownloadConditions.Builder().build()
-            translator.downloadModelIfNeeded(conditions)
-                .addOnSuccessListener {
-                    translator.translate(text)
-                        .addOnSuccessListener { translated ->
-                            translator.close()
-                            cont.resume(Result.success(translated))
-                        }
-                        .addOnFailureListener { e ->
-                            translator.close()
-                            cont.resume(Result.failure(e))
-                        }
+        withContext(Dispatchers.IO) {
+            if (text.isBlank()) return@withContext Result.failure(IllegalArgumentException("Enter text to translate"))
+            val src = sourceCode.substringBefore("-").lowercase().ifBlank { "en" }
+            val dst = targetCode.substringBefore("-").lowercase().ifBlank { "ur" }
+            if (src == dst) return@withContext Result.success(text)
+            try {
+                val q = URLEncoder.encode(text.take(450), "UTF-8")
+                val url = "https://api.mymemory.translated.net/get?q=$q&langpair=$src|$dst"
+                val req = Request.Builder().url(url).build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(Exception("Translation service error (HTTP ${resp.code})"))
+                    }
+                    val body = resp.body?.string().orEmpty()
+                    val json = JSONObject(body)
+                    val translated = json.optJSONObject("responseData")?.optString("translatedText", "").orEmpty().trim()
+                    if (translated.isNotBlank()) {
+                        Result.success(translated)
+                    } else {
+                        Result.failure(Exception("No translation returned. Check your internet connection."))
+                    }
                 }
-                .addOnFailureListener { e ->
-                    translator.close()
-                    cont.resume(Result.failure(e))
-                }
+            } catch (e: Exception) {
+                Result.failure(Exception("Connect to the internet to translate (${e.message ?: "offline"}). Language detection still works offline!"))
+            }
         }
 
     suspend fun suggestSmartReplies(incomingMessage: String): List<String> =

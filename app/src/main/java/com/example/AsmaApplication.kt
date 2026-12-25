@@ -11,6 +11,10 @@ import com.example.engine.VoiceEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class AsmaApplication : Application() {
 
@@ -33,6 +37,7 @@ class AsmaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        installLocalCrashLogger()
         database = AsmaDatabase.getInstance(this)
         preferences = AsmaPreferencesRepository(this)
         repository = AsmaRepository(database, preferences)
@@ -40,5 +45,20 @@ class AsmaApplication : Application() {
         voiceEngine = VoiceEngine(this, aiClient, appScope)
         offlineWakeEngine = OfflineVoskWakeEngine(this)
         commandExecutor = CommandExecutor(this)
+    }
+
+    private fun installLocalCrashLogger() {
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+                val file = File(filesDir, "asma_crash_report.txt")
+                val entry = "=== $stamp | Thread: ${thread.name} ===\n${throwable.stackTraceToString()}\n\n"
+                val prev = if (file.exists()) file.readText().takeLast(12_000) else ""
+                file.writeText(prev + entry)
+            } catch (_: Exception) {
+            }
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
     }
 }

@@ -14,8 +14,11 @@ import com.example.data.model.SmartToolType
 import com.example.engine.AiClient
 import com.example.engine.CommandExecutor
 import com.example.engine.CommandResult
+import com.example.engine.DeveloperEngine
 import com.example.engine.EmotionEngine
+import com.example.engine.OfflineVoskWakeEngine
 import com.example.engine.OwnerVoiceVerifier
+import com.example.engine.WhiteboardSolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -113,7 +116,7 @@ class AsmaAiVerificationTest {
             customTriggers = emptyList()
         )
         assertTrue(intruder is CommandResult.Executed)
-        assertEquals("You are not my boss, you cannot do this.", (intruder as CommandResult.Executed).reply)
+        assertEquals("Tum mere boss nahi ho, tum ye nahi kar sakte.", (intruder as CommandResult.Executed).reply)
 
         val bossExit = exec.parseAndExecute(
             "Guard mode off, I am back",
@@ -211,5 +214,105 @@ class AsmaAiVerificationTest {
         assertTrue(exec.parseAndExecute("volume up", false, true, emptyList()) is CommandResult.Executed)
         assertTrue(exec.parseAndExecute("open wifi settings", false, true, emptyList()) is CommandResult.Executed)
         assertTrue(exec.parseAndExecute("bluetooth", false, true, emptyList()) is CommandResult.Executed)
+    }
+
+    @Test
+    fun `v3 dual wake words Hey Asma and Hi Asma match cleanly`() {
+        assertTrue(OfflineVoskWakeEngine.matchesWakeWord("hey asma open camera"))
+        assertTrue(OfflineVoskWakeEngine.matchesWakeWord("hi asma"))
+        assertTrue(OfflineVoskWakeEngine.matchesWakeWord("hey asmaa kya haal hai"))
+        assertTrue(OfflineVoskWakeEngine.matchesWakeWord("salam asma"))
+        assertFalse(OfflineVoskWakeEngine.matchesWakeWord("open youtube right now"))
+    }
+
+    @Test
+    fun `v3 developer engine builds cafe website applies green voice edit autofixes and exports zip`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val project = DeveloperEngine.generateScaffoldProject("Ek cafe ki animated website banao")
+        assertEquals("WEB", project.stack)
+        assertTrue(project.files.any { it.path == "index.html" })
+        assertTrue(project.files.any { it.path == "styles.css" })
+
+        val edited = DeveloperEngine.applyVoiceEdit(project, "color green kar do")
+        assertEquals("#28C78C", edited.project.accentHex)
+        assertTrue(edited.project.files.first { it.path == "styles.css" }.content.contains("#28C78C"))
+
+        // Break closing brace and </html> to verify auto-fix
+        val broken = edited.project.copy(
+            files = edited.project.files.map { f ->
+                when (f.path) {
+                    "index.html" -> f.copy(content = f.content.replace("</html>", ""))
+                    "app.js" -> f.copy(content = f.content + "\nfunction broken() {")
+                    else -> f
+                }
+            }
+        )
+        val (fixed, logs) = DeveloperEngine.inspectAndAutoFix(broken)
+        assertTrue(logs.any { it.status == "ERROR" })
+        assertTrue(logs.any { it.status == "FIXED" })
+        assertTrue(fixed.files.first { it.path == "index.html" }.content.contains("</html>"))
+
+        val zipFile = DeveloperEngine.exportProjectZip(ctx, fixed)
+        assertTrue(zipFile.exists())
+        assertTrue(zipFile.length() > 100L)
+
+        // Dev utilities
+        assertTrue(DeveloperEngine.formatJson("""{"name":"Asma","ok":true}""").isSuccess)
+        assertTrue(DeveloperEngine.testRegex("\\d+", "order 42").contains("42"))
+        assertTrue(DeveloperEngine.convertJsonToKotlin("""{"title":"Cafe","price":500}""").contains("data class"))
+        assertTrue(DeveloperEngine.convertJsonToTypeScript("""{"title":"Cafe","price":500}""").contains("export interface"))
+    }
+
+    @Test
+    fun `v3 whiteboard solver handles linear equation percentage and table`() {
+        val eqSteps = WhiteboardSolver.solve("2x + 6 = 14")
+        assertTrue(eqSteps.size >= 3)
+        assertTrue(eqSteps.last().expression.contains("4"))
+
+        val pctSteps = WhiteboardSolver.solve("20% of 500")
+        assertTrue(pctSteps.isNotEmpty())
+        assertTrue(pctSteps.last().expression.contains("100"))
+
+        val tableSteps = WhiteboardSolver.solve("table of 7")
+        assertTrue(tableSteps.isNotEmpty())
+        assertTrue(tableSteps.joinToString("\n") { it.expression }.contains("70"))
+    }
+
+    @Test
+    fun `v3 voice triggers open developer mode whiteboard and urdu guard phrase`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val exec = CommandExecutor(ctx)
+
+        val dev = exec.parseAndExecute("Asma, Developer Mode on karo", false, true, emptyList())
+        assertTrue(dev is CommandResult.TriggerTool && dev.toolId == SmartToolType.DEVELOPER_MODE.id)
+
+        val wb = exec.parseAndExecute("open whiteboard teacher", false, true, emptyList())
+        assertTrue(wb is CommandResult.TriggerTool && wb.toolId == SmartToolType.WHITEBOARD_TEACHER.id)
+
+        val guardUrdu = exec.parseAndExecute(
+            "mere phone ka khayal rakho, main washroom se ho ke aya hoon",
+            guardModeActive = false,
+            isBossVerified = true,
+            customTriggers = emptyList()
+        )
+        assertTrue(guardUrdu is CommandResult.GuardModeChanged && guardUrdu.enabled)
+    }
+
+    @Test
+    fun `v3 smart tools include developer mode whiteboard sos and crash report`() {
+        assertTrue(
+            SmartToolType.entries.containsAll(
+                listOf(
+                    SmartToolType.DEVELOPER_MODE,
+                    SmartToolType.WHITEBOARD_TEACHER,
+                    SmartToolType.SOS_EMERGENCY,
+                    SmartToolType.CRASH_REPORT
+                )
+            )
+        )
+        val s = AsmaSettings()
+        assertTrue(s.floatingRgbEdgeGlowEnabled)
+        assertTrue(s.floatingAuraBorderEnabled)
+        assertTrue(s.floatingVisualizerEnabled)
     }
 }
