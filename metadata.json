@@ -1,0 +1,6 @@
+{
+  "name": "Asma AI",
+  "description": "Personal AI voice companion and mobile assistant made in Pakistan with emotional voice, 10 Pakistani-dress looks, Guard Mode, wake word, and voice keyboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

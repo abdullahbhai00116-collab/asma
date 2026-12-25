@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Asma AI</string>
+    <string name="made_in_pakistan">Made in Pakistan</string>
+    <string name="accessibility_service_label">Asma AI Screen Control</string>
+    <string name="accessibility_service_description">Lets Asma AI read the screen, tap, type, scroll, and lock your phone when you ask by voice. Never used for external data collection.</string>
+    <string name="voice_keyboard_label">Asma AI Voice Keyboard</string>
+    <string name="voice_keyboard_subtype">Voice Typing</string>
+    <string name="device_admin_label">Asma AI Guard Lock</string>
+    <string name="device_admin_description">Allows Asma AI to lock your phone when you say mobile band kar do or during Guard Mode.</string>
+    <string name="notification_channel_name">Asma AI Assistant</string>
+    <string name="notification_channel_desc">Background wake word and floating orb service notifications.</string>
+</resources>
